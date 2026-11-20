@@ -62,9 +62,9 @@ layout_head('guru-laporan', $user, 'Cetak Laporan Resmi');
                     <td><?= e($r['nama']) ?></td>
                     <td><?= e($r['kode']) ?></td>
                     <td><?= e($r['kelas'] ?? '-') ?></td>
-                    <td><?= $r['total_score'] !== null ? (int) $r['total_score'] : '—' ?></td>
-                    <td><?= $r['average_score'] !== null ? e((string) $r['average_score']) : '—' ?></td>
-                    <td><?= e($r['overall_level'] ?? '—') ?></td>
+                    <td><?= $r['total_score'] !== null ? (int) $r['total_score'] : '-' ?></td>
+                    <td><?= $r['average_score'] !== null ? e((string) $r['average_score']) : '-' ?></td>
+                    <td><?= e($r['overall_level'] ?? '-') ?></td>
                     <td><?= e($r['status_layanan'] ?? 'Belum Asesmen') ?></td>
                 </tr>
             <?php endforeach; ?>
