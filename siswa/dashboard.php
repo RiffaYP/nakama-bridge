@@ -38,7 +38,7 @@ layout_head('beranda', $user, 'Beranda Portal');
 <?php endif; ?>
 
 <?php if (!$last): ?>
-    <?php /* ── Status: BELUM pernah asesmen → satu ajakan utama ── */ ?>
+    <?php /* Status: BELUM pernah asesmen -> satu ajakan utama */ ?>
     <div class="card" style="text-align:center;padding:2.5rem 1.5rem">
         <div class="section-eyebrow">Langkah Pertama Anda</div>
         <h2 class="page-title" style="margin-top:.4rem">Kenali Tekanan Sosial Anda</h2>
@@ -51,7 +51,7 @@ layout_head('beranda', $user, 'Beranda Portal');
         <p style="margin-top:1rem;font-size:.82rem"><a href="materi.php">Baca materi dulu</a></p>
     </div>
 <?php else: ?>
-    <?php /* ── Status: SUDAH asesmen → hasil terakhir paling atas, lalu langkah berikutnya ── */ ?>
+    <?php /* Status: SUDAH asesmen -> hasil terakhir paling atas, lalu langkah berikutnya */ ?>
     <div class="card">
         <div class="section-eyebrow">Hasil Asesmen Terakhir</div>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-top:.4rem">
