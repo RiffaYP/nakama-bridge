@@ -23,7 +23,7 @@ $notifs = $notif->fetchAll();
 layout_head('beranda', $user, 'Beranda Portal');
 ?>
 <?php if ($notifs): ?>
-<div class="card" style="border-color:#6ee7b7">
+<div class="card">
     <div class="section-eyebrow">Pemberitahuan Resmi Sekolah (<?= count($notifs) ?>)</div>
     <?php foreach ($notifs as $n): ?>
         <div style="padding:.7rem 0;border-bottom:1px solid #f1f5f1">
@@ -52,7 +52,7 @@ layout_head('beranda', $user, 'Beranda Portal');
     </div>
 <?php else: ?>
     <?php /* ── Status: SUDAH asesmen → hasil terakhir paling atas, lalu langkah berikutnya ── */ ?>
-    <div class="card" style="border-color:#6ee7b7">
+    <div class="card">
         <div class="section-eyebrow">Hasil Asesmen Terakhir</div>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-top:.4rem">
             <div>
@@ -69,7 +69,7 @@ layout_head('beranda', $user, 'Beranda Portal');
 
         <?php if ($last['status_layanan'] === 'Perlu Konseling Khusus'): ?>
             <div class="alert alert-error" style="margin-top:1rem;margin-bottom:0">
-                Terdapat indikasi tekanan sosial tinggi. Kami mendukung Anda — pertimbangkan mengobrol dengan Guru BK.
+                Terdapat indikasi tekanan sosial tinggi. Kami mendukung Anda; pertimbangkan mengobrol dengan Guru BK.
                 <a href="konseling.php" style="font-weight:700;text-decoration:underline">Ajukan konseling privat</a>.
             </div>
         <?php else: ?>

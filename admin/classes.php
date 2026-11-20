@@ -69,7 +69,7 @@ layout_head('admin-classes', $user, 'Jumlah Kelas');
         <input type="hidden" name="action" value="create">
         <?php if ($isSuper): ?>
             <label>Sekolah</label>
-            <select name="school_id" required><option value="">— Pilih —</option><?php foreach ($schools as $s): ?><option value="<?= (int) $s['id'] ?>"><?= e($s['nama']) ?></option><?php endforeach; ?></select>
+            <select name="school_id" required><option value="">Pilih sekolah</option><?php foreach ($schools as $s): ?><option value="<?= (int) $s['id'] ?>"><?= e($s['nama']) ?></option><?php endforeach; ?></select>
         <?php endif; ?>
         <div class="grid grid-3">
             <div><label>Kode Kelas</label><input name="kode" required placeholder="mis. K11A"></div>

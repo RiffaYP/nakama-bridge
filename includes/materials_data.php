@@ -42,7 +42,7 @@ function core_materials(): array
                 ],
                 ['heading' => 'Interpretasi Rentang Skor Deskriptif (Non-Diagnostik)',
                  'paragraphs' => [
-                    'Skor rata-rata berada pada rentang 1,00 hingga 4,00 dan dikelompokkan menjadi tiga level deskriptif: Rendah (≤2,00), Sedang (>2,00–3,00), dan Tinggi (>3,00). Hasil menjadi cermin refleksi diri dan rujukan awal bagi Guru BK dalam merancang layanan bimbingan klasikal, kelompok, atau konseling individual.',
+                    'Skor rata-rata berada pada rentang 1,00 hingga 4,00 dan dikelompokkan menjadi tiga level deskriptif: Rendah (≤2,00), Sedang (>2,00 s.d. 3,00), dan Tinggi (>3,00). Hasil menjadi cermin refleksi diri dan rujukan awal bagi Guru BK dalam merancang layanan bimbingan klasikal, kelompok, atau konseling individual.',
                  ],
                  'table' => [
                     'headers' => ['Rata-rata Skor', 'Level', 'Makna & Arah Dukungan Awal'],

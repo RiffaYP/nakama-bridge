@@ -13,7 +13,7 @@ $topikOpt = [
     'Tuntutan Akademik/Keluarga' => 'Tuntutan Akademik/Keluarga (Beban Nilai, Harapan Orang Tua)',
     'Pengelolaan Emosi/Pribadi' => 'Pengelolaan Emosi/Pribadi (Stres, Kehilangan Semangat, dll.)',
 ];
-$urgensiOpt = ['Cukup Segera (1-2 Hari)', 'Mendesak (Hari Ini)'];
+$urgensiOpt = ['Cukup Segera (1 s.d. 2 Hari)', 'Mendesak (Hari Ini)'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -61,7 +61,7 @@ layout_head('konseling', $user, 'Konseling Privat');
             </div>
         </div>
         <label>Waktu yang Diinginkan</label>
-        <input name="waktu" placeholder="mis. Jam Istirahat Kedua (12.30 - 13.00 WIB)">
+        <input name="waktu" placeholder="mis. Jam Istirahat Kedua (12.30 s.d. 13.00 WIB)">
         <label>Catatan / Keluhan</label>
         <textarea name="catatan" required placeholder="Tuliskan secara singkat apa yang ingin dibicarakan..."></textarea>
         <button class="btn" type="submit" style="margin-top:1rem">Ajukan Konseling</button>
@@ -82,8 +82,8 @@ layout_head('konseling', $user, 'Konseling Privat');
                     <td><?= e($r['dibuat']) ?></td>
                     <td><?= e($r['topik']) ?></td>
                     <td><span class="badge <?= $r['status'] === 'Selesai' ? 'badge-low' : ($r['status'] === 'Ditolak' ? 'badge-high' : 'badge-info') ?>"><?= e($r['status']) ?></span></td>
-                    <td><?= e(trim(($r['jadwal_tanggal'] ?? '') . ' ' . ($r['jadwal_jam'] ?? ''))) ?: '—' ?></td>
-                    <td><?= e($r['catatan_konselor'] ?? '—') ?></td>
+                    <td><?= e(trim(($r['jadwal_tanggal'] ?? '') . ' ' . ($r['jadwal_jam'] ?? ''))) ?: 'Belum dijadwalkan' ?></td>
+                    <td><?= e($r['catatan_konselor'] ?? '-') ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

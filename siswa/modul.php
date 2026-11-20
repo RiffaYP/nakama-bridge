@@ -88,7 +88,7 @@ layout_head('modul', $user, 'Modul Pertemanan');
 <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
         <div class="section-eyebrow">Simulasi Studi Kasus</div>
-        <span class="badge badge-low" id="kasusProg">Kasus 1 dari 2</span>
+        <span class="meta-label" id="kasusProg">Kasus 1 dari 2</span>
     </div>
     <div id="simulasi" data-kasus='<?= e(json_encode([
         [

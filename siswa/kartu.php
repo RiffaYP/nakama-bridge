@@ -81,19 +81,29 @@ layout_head('kartu', $user, 'Kartu Dukungan Teman');
     <div class="card"><p style="color:var(--teks-soft)">Belum ada kartu dukungan.</p></div>
 <?php else: ?>
 <div class="card-grid">
-    <?php foreach ($cards as $c): ?>
+    <?php
+    $reactIcons = [
+        'likes' => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+        'hugs'  => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>',
+        'claps' => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
+    ];
+    foreach ($cards as $c): ?>
         <div class="peer-card <?= e($c['color_theme']) ?>">
-            <div class="from">Dari <?= e($c['sender_name']) ?> untuk <?= e($c['target_name']) ?></div>
-            <div class="msg">"<?= e($c['message']) ?>"</div>
-            <span class="badge badge-gold"><?= e($c['category']) ?></span>
+            <div>
+                <div class="peer-head">
+                    <div class="from">Dari <strong><?= e($c['sender_name']) ?></strong> untuk <strong><?= e($c['target_name']) ?></strong></div>
+                    <span class="peer-cat"><?= e($c['category']) ?></span>
+                </div>
+                <div class="msg">"<?= e($c['message']) ?>"</div>
+            </div>
             <div class="react">
-                <?php foreach (['likes' => 'Suka', 'hugs' => 'Peluk', 'claps' => 'Tepuk'] as $k => $lbl): ?>
+                <?php foreach (['likes' => 'Suka', 'hugs' => 'Peluk', 'claps' => 'Apresiasi'] as $k => $lbl): ?>
                     <form method="post" style="display:inline">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="react">
                         <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
                         <input type="hidden" name="reaction" value="<?= $k ?>">
-                        <button type="submit"><?= $lbl ?> <?= (int) $c[$k . '_count'] ?></button>
+                        <button type="submit"><?= $reactIcons[$k] ?><span><?= $lbl ?></span> <strong><?= (int) $c[$k . '_count'] ?></strong></button>
                     </form>
                 <?php endforeach; ?>
             </div>

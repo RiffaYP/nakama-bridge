@@ -133,16 +133,16 @@ layout_head('admin-dashboard', $user, 'Manajemen Pengguna');
             </div>
         </div>
         <div class="grid grid-3">
-            <div><label>Kata Sandi</label><input type="password" name="password" minlength="6" required></div>
+            <div><label>Kata Sandi</label><div class="input-pass"><input type="password" name="password" minlength="6" required autocomplete="new-password" placeholder="Minimal 6 karakter"><button type="button" class="pass-toggle" tabindex="-1" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
             <div>
                 <label>Kelas (untuk siswa)</label>
-                <select name="class_id"><option value="">—</option><?php foreach ($classes as $c): ?><option value="<?= (int) $c['id'] ?>"><?= e($c['nama']) ?></option><?php endforeach; ?></select>
+                <select name="class_id"><option value="">Pilih kelas (opsional)</option><?php foreach ($classes as $c): ?><option value="<?= (int) $c['id'] ?>"><?= e($c['nama']) ?></option><?php endforeach; ?></select>
             </div>
             <div><label>NIP (untuk guru)</label><input name="nip"></div>
         </div>
         <?php if ($isSuper): ?>
             <label>Penempatan Sekolah</label>
-            <select name="school_id"><option value="">— (global/super admin)</option><?php foreach ($schools as $s): ?><option value="<?= (int) $s['id'] ?>"><?= e($s['nama']) ?></option><?php endforeach; ?></select>
+            <select name="school_id"><option value="">Semua sekolah (khusus Super Admin)</option><?php foreach ($schools as $s): ?><option value="<?= (int) $s['id'] ?>"><?= e($s['nama']) ?></option><?php endforeach; ?></select>
         <?php endif; ?>
         <button class="btn" type="submit" style="margin-top:.8rem">Simpan Pengguna</button>
     </form>
