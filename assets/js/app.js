@@ -452,4 +452,23 @@
     });
   })();
 
+  /* ---- Popup Google OAuth (jendela pilih akun terpusat, fallback otomatis ke tab penuh) ---- */
+  document.querySelectorAll("form.js-google-popup").forEach(function (form) {
+    form.addEventListener("submit", function () {
+      var popupInput = form.querySelector('input[name="popup"]');
+      var w = 480, h = 640;
+      var left = Math.max(0, Math.round((window.screenX || 0) + (window.outerWidth - w) / 2));
+      var top  = Math.max(0, Math.round((window.screenY || 0) + (window.outerHeight - h) / 2));
+      var win  = window.open("", "nakamaGoogleOAuth", "width=" + w + ",height=" + h + ",left=" + left + ",top=" + top + ",resizable=yes,scrollbars=yes");
+      if (win) {
+        if (popupInput) popupInput.value = "1";
+        form.setAttribute("target", "nakamaGoogleOAuth");
+        try { win.focus(); } catch (e) {}
+      } else {
+        if (popupInput) popupInput.value = "0";
+        form.removeAttribute("target");
+      }
+    });
+  });
+
 })();
