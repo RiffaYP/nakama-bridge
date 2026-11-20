@@ -550,6 +550,11 @@ Setelah brief ini direview, sebagian poin di atas dan temuan reviewer sudah diek
 - ✅ Rate-limit login, cookie `secure`+`use_strict_mode`, logout via POST+CSRF.
 - ✅ Beranda siswa berbasis status; pintasan duplikat & "Sinkronisasi Aktif" dihapus.
 - ✅ Token tipografi/radius/spasi; aksesibilitas (`:focus-visible`, `aria-*`, `role="progressbar"`, focus-trap modal, `prefers-reduced-motion`).
+- ✅ **Bug SQL multi-tenant & alias JOIN diperbaiki:** `admin/data.php` (`WHERE a.1=1` untuk Super Admin → memakai `school_scope()`), serta kolom `school_id` ambigu pada `guru/asesmen.php` & `guru/konseling.php`.
+- ✅ **Konteks peran Dasbor Agregat & Google Sheets dirapikan:** peringatan *"Identitas Guru BK Belum Diatur"* & tombol profil BK hanya tampil untuk peran `guru`; halaman Google Sheets memprioritaskan ekspor CSV tanpa tombol placeholder `alert()` saat OAuth belum aktif.
+- ✅ **Registrasi siswa diperjelas (`register.php`):** normalisasi kode sekolah/kelas (`strtoupper`) dengan pesan galat terpisah antara kode sekolah dan kode kelas.
+- ✅ **UX Form & Aksesibilitas lanjutan:** seluruh toggle sandi memakai ikon mata SVG dengan `tabindex="-1"` (urutan `Tab` keyboard lancar), validasi form inline berbahasa Indonesia bergaya Google Forms, dan pesan error autentikasi tampil rapi di bawah kolom input dengan border merah.
+- ✅ **Pembersihan UI anti-*AI slop* lanjutan:** blok pastel "lampu lalu lintas" (distribusi kebutuhan siswa & modal panduan) diubah menjadi kartu bersih beraksen garis kiri 3px, badge pill pastel diganti indikator titik status editorial, kode user sidebar memakai Plus Jakarta Sans (`tabular-nums`), placeholder dropdown & em-dash panjang dibersihkan, serta Dinding Dukungan diperbarui dengan ikon reaksi SVG (`Suka`, `Peluk`, `Apresiasi`).
 - ⏳ **Ditunda (sengaja):** reset sandi, impor CSV, `next_kode` retry, test otomatis, cache-busting aset.
 
 *Catatan: brief ini adalah snapshot saat pengajuan review; kondisi kode terkini mengacu pada `SPEC.md`.*

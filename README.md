@@ -1,7 +1,7 @@
 # NAKAMA BRIDGE
 
 Sistem Informasi Layanan Bimbingan & Konseling Sekolah (PHP + MySQL).
-Rekonstruksi funcional prototype Nakama Bridge dengan backend nyata:
+Rekonstruksi fungsional prototype Nakama Bridge dengan backend nyata:
 autentikasi, otorisasi per-role, CRUD, asesmen, konseling, laporan.
 
 ## Stack
@@ -14,7 +14,8 @@ nakama-bridge/
 ├── .htaccess                    # Keamanan Apache root (blokir .sql/.md, -Indexes, header)
 ├── config/
 │   ├── .htaccess                # Deny akses langsung ke folder config
-│   └── database.php             # Koneksi PDO MySQL
+│   ├── database.php             # Koneksi PDO MySQL
+│   └── google.example.php       # Template kredensial Google OAuth 2.0 (salin ke google.php)
 ├── includes/
 │   ├── .htaccess                # Deny akses langsung ke folder includes
 │   ├── auth.php                 # Sesi, otorisasi, CSRF, log aktivitas
@@ -22,11 +23,12 @@ nakama-bridge/
 │   ├── assessment_data.php      # 16 butir instrumen, 4 indikator, scoring
 │   ├── materials_data.php       # Master data 5 materi inti
 │   ├── panduan_modal.php        # Modal Buku Pedoman Operasional Guru BK
+│   ├── google_oauth.php         # Helper Google OAuth 2.0 & Sheets API v4 (cURL native)
 │   ├── sheets_view.php          # Komponen bersama Google Sheets & CSV
 │   └── multiplatform_view.php   # Komponen bersama panduan Multi-OS
 ├── assets/
 │   ├── css/style.css            # Desain tema hijau tua & Plus Jakarta Sans
-│   ├── js/app.js                # Interaksi kuis, studi kasus, radar, modal
+│   ├── js/app.js                # Toggle sandi ikon mata, validasi form inline ID, studi kasus, radar, modal
 │   └── icon.svg                 # Ikon resmi PWA
 ├── siswa/                       # 9 modul Peserta Didik
 ├── guru/                        # 8 modul Guru BK
@@ -34,10 +36,12 @@ nakama-bridge/
 ├── index.php                    # Halaman masuk (validasi tab peran)
 ├── register.php                 # Pendaftaran (validasi kode sekolah & kelas)
 ├── logout.php                   # Penghancur sesi (POST + CSRF) & pencatat log
+├── google_callback.php          # Endpoint callback OAuth 2.0 untuk Google Sheets
 ├── manifest.json                # Web App Manifest untuk instalasi PWA
 ├── database.sql                 # Skema 15 tabel MySQL
 ├── seed.sql                     # Data awal & akun percontohan
 ├── SPEC.md                      # Spesifikasi teknis implementasi
+├── REVIEW-BRIEF.md              # Catatan audit historis & progres perbaikan
 └── README.md                    # Petunjuk instalasi & pengoperasian
 ```
 
@@ -66,7 +70,7 @@ nakama-bridge/
 > **Catatan keamanan hosting:**
 > - `.htaccess` di root menolak unduhan `*.sql`, `*.md`, `*.env`, `*.log` dan mematikan directory listing. File `config/.htaccess` & `includes/.htaccess` memblokir akses langsung ke kode internal (hanya jalan di Apache; InfinityFree mendukung).
 > - Jangan pakai kombinasi `root` + password kosong di hosting. Buat user database khusus.
-> - Logout memakai metode **POST** (bukan link), jadi tombol Keluar bekerja normal tanpa CSRF.
+> - Logout memakai metode **POST** dengan verifikasi token `_csrf` (bukan link GET), sehingga tombol Keluar aman dari serangan CSRF.
 
 ## Akun demo (seed)
 | Peran | Login (Email / ID) | Sandi | Keterangan |
@@ -76,11 +80,11 @@ nakama-bridge/
 | Guru BK | `guru.bk@sekolah.sch.id` | `gurubk123` | NIP: 1987654321 |
 | Siswa | `siswa@nakama.id` | `siswa123` | ID: S-001 (Kelas XI-A) |
 
-Kode sekolah demo: `NKB-001`. Kode kelas demo: `K10A`, `K11A`, `K12IPA`.
+Kode sekolah demo: `NKB-001`. Kode kelas demo: `K10A`, `K10B`, `K11A`, `K11B`, `K12IPA`.
 **Penting:** Ubah seluruh kata sandi bawaan sebelum web digunakan secara publik.
 
 ## Alur registrasi siswa
-Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`NKB-001`) dan **Kode Kelas** (`K11A`) yang sah. Nomor identitas unik (misal `S-002`) digenerate otomatis oleh sistem.
+Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`NKB-001`) dan **Kode Kelas** (mis. `K11A`) yang sah (pencocokan tidak peka huruf besar/kecil, dengan pesan galat terpisah bila kode sekolah atau kode kelas belum terdaftar; kode kelas dikelola oleh Admin Sekolah / Super Admin). Nomor identitas unik (misal `S-002`) digenerate otomatis oleh sistem.
 
 ## Fitur Berdasarkan Peran
 
@@ -94,19 +98,19 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
   - *Modul 3*: Indikator pertemanan sehat (green flags) vs tekanan sebaya negatif.
   - *Modul 4*: 4 langkah peran pendukung sebaya (*Upstander*) anti-perundungan.
   - *Komitmen Siswa*: pencatatan daftar komitmen mingguan siswa tersimpan ke database.
-- **Kartu Dukungan Teman:** kirim kartu anonim antarteman (kategori motivasi/semangat/apresiasi/empati) dan dinding dukungan dengan tombol reaksi chip (Suka, Peluk, Tepuk).
+- **Kartu Dukungan Teman:** kirim kartu anonim antarteman (kategori motivasi/semangat/apresiasi/empati) dan dinding dukungan dengan tombol reaksi berikon SVG (Suka, Peluk, Apresiasi).
 - **Konseling Privat:** pengajuan konseling privat dengan pilihan urgensi dan waktu, disertai pemantauan status jadwal.
 - **Ruang Materi:** pustaka materi berfilter kategori (Semua, Dasar & Konsep, Keterampilan Pertemanan, Perspektif Islam, Etika & Privasi, Materi Sekolah) dengan pencarian topik dan master-detail.
 - **Panduan Perangkat:** panduan instalasi PWA di Android, iOS, dan Windows.
 - **Profil Akun:** informasi identitas terkode, pengubahan profil nama/email, serta penggantian kata sandi akun.
 
 ### 2. Guru Pembimbing (Guru BK)
-- **Dasbor Agregat BK:** kartu identitas konselor ber-NIP dan nama sekolah, 4 metrik agregat, diagram batang persentase 4 indikator sekolah, dan klasifikasi distribusi kebutuhan siswa.
+- **Dasbor Agregat BK:** kartu identitas konselor ber-NIP dan nama sekolah (peringatan identitas & tombol ubah profil khusus peran Guru BK), 4 metrik agregat, diagram batang persentase 4 indikator sekolah (warna adaptif sesuai level), dan klasifikasi distribusi kebutuhan siswa.
 - **Respon & Data Siswa:** tabel rekapitulasi asesmen siswa dan pengisian formulir catatan tindak lanjut bimbingan.
 - **Jadwal Konseling:** penerimaan, verifikasi, penjadwalan tanggal/jam, serta catatan konselor privat untuk permohonan konseling siswa.
 - **Ruang Materi:** manajemen materi sekolah (tambah materi baru dan hapus materi buatan sekolah).
 - **Cetak Laporan Resmi:** pratinjau dokumen resmi berkop instansi dengan tanda tangan Kepala Sekolah & Guru BK yang siap cetak / PDF.
-- **Google Sheets:** kartu integrasi Google Drive/Sheets dan pengunduhan berkas rekapitulasi CSV (pemisah titik koma `sep=;` langsung rapi dibuka di Excel regional Indonesia maupun diimpor ke Google Sheets).
+- **Google Sheets:** ekspor langsung ke Google Sheets lewat Google OAuth 2.0 (`drive.file`, cukup isi `config/google.php` — bisa dites di `localhost` maupun hosting) serta pengunduhan berkas rekapitulasi CSV (pemisah titik koma `sep=;` langsung rapi dibuka di Excel regional Indonesia maupun diimpor ke Google Sheets).
 - **Setup Multi-OS:** panduan akses lintas perangkat.
 - **Profil Guru BK:** pengaturan gelar, nama, NIP, unit pelayanan, dan ganti sandi.
 - **Buku Pedoman Operasional Guru BK:** modal panduan resmi 5 bagian (Landasan Filosofis, Interpretasi Skor 16 Butir, Alur 4 Layanan BK, Asas Kerahasiaan ABKIN, dan SOP Tindak Lanjut).
@@ -127,7 +131,7 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
 - Rate-limit login: maksimal 5 percobaan gagal per 5 menit per sesi.
 - Sesi: cookie `HttpOnly`, `SameSite=Lax`, `secure` otomatis saat HTTPS, `session.use_strict_mode`.
 - Pemisahan data sekolah terisolasi (*multi-tenant scoping* otomatis); akses `?id=` diverifikasi kepemilikannya.
-- Fitur tampil/sembunyikan sandi pada kolom isian kata sandi.
+- Fitur tampil/sembunyikan sandi dengan ikon mata SVG (`tabindex="-1"`, ramah navigasi keyboard `Tab`) serta validasi formulir inline berbahasa Indonesia.
 - Pencatatan otomatis riwayat aksi penting pengguna pada tabel `activity_log`.
 - Seluruh luaran teks dilindungi dari serangan XSS dengan fungsi sanitasi `htmlspecialchars`.
 - Query database memakai *prepared statements* PDO (anti SQL Injection).

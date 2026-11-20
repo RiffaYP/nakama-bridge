@@ -44,24 +44,24 @@ Admin/guru dibuat oleh Admin Sekolah / Super Admin.
   3. Modul 3: Indikator Relasi Sehat vs Tekanan Sebaya Negatif.
   4. Modul 4: Sikap Suportif Anti-Perundungan (4 langkah Upstander).
   - Modul komitmen siswa (CRUD checklist aktif/selesai tersimpan di DB).
-- **Kartu Dukungan Teman:** kirim kartu (kategori Semangat/Motivasi/Apresiasi/Empati, tema sage/gold), dinding dukungan dengan tombol reaksi chip (Suka, Peluk, Tepuk).
+- **Kartu Dukungan Teman:** kirim kartu (kategori Semangat/Motivasi/Apresiasi/Empati, tema sage/gold), dinding dukungan bergaris aksen atas tipis dengan tombol reaksi berikon SVG (Suka, Peluk, Apresiasi).
 - **Konseling Privat:** formulir pengajuan (topik, urgensi, tempat, waktu, keluhan), tabel riwayat permohonan status & catatan konselor.
 - **Ruang Materi:** hero pustaka, filter kategori (Semua, Dasar & Konsep, Keterampilan Pertemanan, Perspektif Islam, Etika & Privasi, Materi Sekolah), pencarian topik realtime, master-detail (daftar kartu kiri + pembaca konten kanan), form catatan refleksi pribadi & penanda selesai (progress DB).
 - **Panduan Perangkat:** panduan pasang PWA di Android, iOS Safari, dan Windows.
 - **Profil Akun:** informasi identitas terkode (ID, kelas, sekolah), form ubah profil (nama & email), ganti kata sandi.
 
 ### Guru BK
-- **Dasbor Agregat BK:** banner profil konselor (NIP, unit, sekolah) + tombol "Sesuaikan Profil BK" & "Cetak Laporan Resmi", alert identitas bila belum lengkap, 4 kartu stat (Total Siswa Terasesmen, Rata-rata Skor Sekolah, Perlu Layanan Responsif, Permohonan Konseling Masuk), panel bar persentase tingkat tekanan per 4 indikator, panel distribusi kebutuhan siswa (Rendah/Sedang/Tinggi).
+- **Dasbor Agregat BK:** banner profil konselor (NIP, unit, sekolah) + tombol "Sesuaikan Profil BK" & "Cetak Laporan Resmi" serta alert identitas bila belum lengkap (khusus peran `guru`; untuk `admin`/`super_admin` banner menyesuaikan konteks agregat tanpa peringatan NIP), 4 kartu stat (Total Siswa Terasesmen, Rata-rata Skor Sekolah, Perlu Layanan Responsif, Permohonan Konseling Masuk), panel bar persentase tingkat tekanan per 4 indikator (warna adaptif sesuai level), panel distribusi kebutuhan siswa (Rendah/Sedang/Tinggi).
 - **Respon & Data Siswa:** tabel rekap asesmen siswa sekolah sendiri, form catatan guru & rencana tindak lanjut individual.
 - **Jadwal Konseling:** kelola permohonan konseling masuk (verifikasi, ubah status: Menunggu/Disetujui/Sedang Berlangsung/Selesai/Ditolak, tanggal/jam jadwal, catatan privat konselor).
 - **Ruang Materi:** kelola materi sekolah (tambah materi baru + hapus materi sekolah sendiri, materi inti read-only).
 - **Cetak Laporan Resmi:** pratinjau dokumen cetak resmi berkop sekolah/dinas, tabel rekapitulasi, blok tanda tangan Kepala Sekolah & Guru BK (print CSS ramah cetak/PDF).
-- **Google Sheets:** kartu integrasi Google Drive/Sheets + tombol Sign in with Google (siap OAuth) & tombol Unduh Rekap CSV (format titik koma `sep=;` kompatibel Excel ID & Sheets) + tabel pratinjau.
+- **Google Sheets:** ekspor langsung ke Google Sheets via OAuth 2.0 + Google Sheets API v4 (PHP `cURL` native, scope `drive.file`, aktif otomatis saat `config/google.php` diisi) dan tombol Unduh Rekap CSV (format titik koma `sep=;` kompatibel Excel ID & impor Google Sheets) + tabel pratinjau.
 - **Setup Multi-OS:** panduan instalasi PWA multiplatform.
 - **Profil Guru BK:** sesuaikan nama lengkap, gelar, NIP, unit kerja, email, dan ganti sandi.
 
 ### Admin Sekolah
-- **Manajemen Pengguna:** CRUD akun pengguna (siswa, guru) dalam lingkup sekolah sendiri, toggle aktif/nonaktif, penomoran kode otomatis (S-XXX, G-XXX, A-XXX).
+- **Manajemen Pengguna:** CRUD akun pengguna (siswa, guru; serta admin/super_admin bagi Super Admin) dalam lingkup sekolah sendiri, toggle aktif/nonaktif, penomoran kode otomatis (S-XXX, G-XXX, A-XXX, SA-XXX).
 - **Jumlah Kelas:** CRUD kelas (kode kelas unik, nama, tingkat, wali kelas, kapasitas).
 - **Pengumuman & Notifikasi:** CRUD pengumuman resmi (target role: semua/siswa/guru/admin, prioritas: Informasi/Penting/Mendesak, toggle aktif).
 - **Pengelolaan Data Layanan:** tab data asesmen, data konseling, kartu dukungan teman, dan log aktivitas pengguna sekolah.
@@ -80,24 +80,25 @@ Admin/guru dibuat oleh Admin Sekolah / Super Admin.
 - Sandi: `password_hash()` (bcrypt), verifikasi `password_verify()`.
 - Autentikasi multi-peran dengan validasi tab di server (mencegah login silang role). **Role asli akun tidak ditimpa** oleh pilihan tab (Super Admin tetap `super_admin`).
 - **Rate-limit login:** maksimal 5 percobaan gagal per 5 menit (berbasis sesi).
-- Fitur tampil/sembunyikan sandi (JS toggle).
+- Fitur tampil/sembunyikan sandi dengan ikon mata SVG (`tabindex="-1"`, `aria-pressed`) agar navigasi keyboard `Tab` tidak tersangkut.
+- Validasi formulir inline berbahasa Indonesia (mengganti tooltip browser bawaan dengan pesan error inline per bidang + highlight input error; posisi galat autentikasi di bawah bidang input).
 - Sesi PHP native (`session_start`, `session_regenerate_id`, cookie `httponly`, `SameSite=Lax`, `secure` otomatis saat HTTPS, `session.use_strict_mode`).
 - **Logout hanya via POST + CSRF** (mencegah logout lewat link/CSRF).
 - Proteksi CSRF token di setiap form POST (`_csrf`).
 - Otorisasi server-side di setiap halaman (`require_role()`); akses `?id=` memverifikasi kepemilikan (`user_id`) atau scope sekolah.
-- Multi-tenant query scoping otomatis (`school_scope()`).
+- Multi-tenant query scoping otomatis (`school_scope()`), termasuk pada `admin/data.php` dan seluruh query `JOIN` per peran.
 - Escape output konsisten dengan `htmlspecialchars` (helper `e()`).
 - Log aktivitas otomatis di tabel `activity_log`.
 - **`base_url()` dihitung dari path skrip** (bukan sesi), aman untuk root maupun subfolder hosting.
 - **`.htaccess`:** `Options -Indexes`, blokir akses langsung ke `config/` & `includes/`, larang unduh `.sql/.md/.env/.log`, header keamanan dasar (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), cache aset statis.
-- **Aksesibilitas:** `:focus-visible`, `prefers-reduced-motion` (matikan animasi napas bila diminta), `aria-label`/`aria-expanded` pada menu, dua `<nav>` berlabel, `role="progressbar"` pada progres asesmen, fokus terkunci + Esc pada modal.
+- **Aksesibilitas:** `:focus-visible`, `prefers-reduced-motion` (matikan animasi napas bila diminta), `aria-label`/`aria-expanded` pada menu, dua `<nav>` berlabel, `role="progressbar"` pada progres asesmen, fokus terkunci + Esc pada modal, `tabindex="-1"` pada tombol toggle sandi.
 - **Validasi asesmen:** himpunan ID butir harus cocok persis (bukan sekadar jumlah); jawaban dirender ulang bila ada yang kurang (tidak hilang).
-- Desain tema hijau tua khas Nakama Bridge (`#0F5132`, `#0B3B24`, aksen emas `#F2A93B`), tipografi **Plus Jakarta Sans** (Google Fonts), ikon SVG monokrom bebas kesan "AI slop", tata letak terpusat (max-width 1140px), token tipografi/radius/spasi, drawer sidebar mobile + nav horizontal, modal 5 bagian Buku Pedoman Operasional Guru BK, manifest PWA + safe area iOS.
+- Desain tema hijau tua khas Nakama Bridge (`#0F5132`, `#0B3B24`, aksen emas `#F2A93B`), tipografi **Plus Jakarta Sans** (Google Fonts, termasuk kode pengguna `tabular-nums` tanpa monospace), ikon SVG monokrom bebas kesan "AI slop" (indikator titik status editorial tanpa pill pastel, kartu distribusi & panduan bergaris aksen kiri tipis 3px tanpa blok pastel lampu lalu lintas), tata letak terpusat (max-width 1140px), token tipografi/radius/spasi, drawer sidebar mobile + nav horizontal, modal 5 bagian Buku Pedoman Operasional Guru BK, manifest PWA + safe area iOS.
 
 ## Data (sesuai ketentuan klien)
 
 - Akun & ID pengguna → `users`
-- Nama & profil → `users`, `counselor_profile`
+- Nama & profil (termasuk NIP & unit Guru BK) → `users`
 - Sekolah & kelas → `schools`, `classes`
 - Role akun → `users.role`
 - Guru pembimbing → `users.role=guru`, `classes.guru_id`
@@ -115,7 +116,8 @@ nakama-bridge/
 ├── .htaccess                    # Keamanan Apache root (Options -Indexes, blokir .sql/.md, header)
 ├── config/
 │   ├── .htaccess                # Deny akses langsung ke folder config
-│   └── database.php             # Koneksi PDO MySQL (lokal & InfinityFree)
+│   ├── database.php             # Koneksi PDO MySQL (lokal & InfinityFree)
+│   └── google.example.php       # Template kredensial Google OAuth 2.0 (salin ke google.php)
 ├── includes/
 │   ├── .htaccess                # Deny akses langsung ke folder includes
 │   ├── auth.php                 # Manajemen sesi, otorisasi peran, scoping sekolah, CSRF, log aktivitas
@@ -123,13 +125,14 @@ nakama-bridge/
 │   ├── assessment_data.php      # 16 butir instrumen, 4 indikator, & kalkulasi skor
 │   ├── materials_data.php       # Master data 5 materi inti Nakama Bridge
 │   ├── panduan_modal.php        # Modal Buku Pedoman Operasional Guru BK (5 bagian)
+│   ├── google_oauth.php         # Helper Google OAuth 2.0 & Sheets API v4 (PHP cURL native)
 │   ├── sheets_view.php          # Komponen bersama Google Sheets & ekspor CSV
 │   └── multiplatform_view.php   # Komponen bersama panduan instalasi Multi-OS
 ├── assets/
 │   ├── css/
 │   │   └── style.css            # Tema hijau tua khas Nakama Bridge, Plus Jakarta Sans, responsif
 │   ├── js/
-│   │   └── app.js               # Toggle sandi, timer napas 4-7-8, radar chart, studi kasus, modal
+│   │   └── app.js               # Toggle sandi ikon mata, validasi form inline ID, timer napas 4-7-8, radar chart, studi kasus, modal
 │   └── icon.svg                 # Ikon resmi Nakama Bridge untuk PWA
 ├── siswa/
 │   ├── dashboard.php            # Beranda portal siswa (berbasis status: belum/sudah asesmen)
@@ -162,10 +165,12 @@ nakama-bridge/
 ├── index.php                    # Halaman masuk sistem (tab role Peserta Didik / Guru BK / Admin)
 ├── register.php                 # Pendaftaran siswa (validasi kode sekolah & kelas)
 ├── logout.php                   # Penghancur sesi (POST + CSRF) & pencatat log keluar
+├── google_callback.php          # Endpoint callback OAuth 2.0 Google Sheets (validasi state anti-CSRF)
 ├── manifest.json                # Web App Manifest untuk instalasi PWA
 ├── database.sql                 # Skema 15 tabel terstruktur (DDL)
 ├── seed.sql                     # Data awal indikator, 16 butir, materi, branding, & akun demo
 ├── SPEC.md                      # Spesifikasi teknis implementasi
+├── REVIEW-BRIEF.md              # Catatan audit historis & status pembaruan
 └── README.md                    # Petunjuk instalasi & pengoperasian lengkap
 ```
 
