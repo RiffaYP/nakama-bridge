@@ -67,7 +67,7 @@ layout_head('guru-konseling', $user, 'Jadwal Konseling');
 </div>
 
 <?php if ($editId):
-    $scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'school_id = :sid';
+    $scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'c.school_id = :sid';
     $params = [':id' => $editId];
     if ($user['role'] !== 'super_admin') { $params[':sid'] = $sid; }
     $ed = db()->prepare("SELECT c.*, u.nama FROM counseling c JOIN users u ON u.id=c.user_id WHERE c.id=:id AND $scopeSql");
@@ -75,7 +75,7 @@ layout_head('guru-konseling', $user, 'Jadwal Konseling');
     $rec = $ed->fetch();
     if ($rec): ?>
 <div class="card">
-    <h2>Kelola — <?= e($rec['nama']) ?></h2>
+    <h2>Kelola Konseling: <?= e($rec['nama']) ?></h2>
     <p style="color:var(--teks-soft);font-size:.85rem">Topik: <?= e($rec['topik']) ?> · Urgensi: <?= e($rec['urgensi']) ?></p>
     <?php if ($rec['catatan']): ?><p style="margin-top:.5rem;background:var(--hijau-50);padding:.6rem;border-radius:8px;font-size:.85rem">Keluhan siswa: <?= e($rec['catatan']) ?></p><?php endif; ?>
     <form method="post">

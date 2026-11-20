@@ -64,7 +64,7 @@ layout_head('guru-asesmen', $user, 'Respon & Data Siswa');
 </div>
 
 <?php if ($editId):
-    $scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'school_id = :sid';
+    $scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'a.school_id = :sid';
     $params = [':id' => $editId];
     if ($user['role'] !== 'super_admin') { $params[':sid'] = $user['school_id']; }
     $ed = db()->prepare("SELECT a.*, u.nama FROM assessments a JOIN users u ON u.id=a.user_id WHERE a.id = :id AND $scopeSql");
@@ -72,7 +72,7 @@ layout_head('guru-asesmen', $user, 'Respon & Data Siswa');
     $rec = $ed->fetch();
     if ($rec): ?>
 <div class="card">
-    <h2>Catatan Tindak Lanjut — <?= e($rec['nama']) ?></h2>
+    <h2>Catatan Tindak Lanjut: <?= e($rec['nama']) ?></h2>
     <form method="post">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int) $rec['id'] ?>">
