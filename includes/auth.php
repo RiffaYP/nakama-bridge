@@ -63,7 +63,7 @@ function require_role(string ...$roles): array
 
 /* ---------- URL helper (aman untuk subfolder hosting) ----------
  * Menghitung kedalaman dari path skrip (SCRIPT_NAME) terhadap root proyek,
- * bukan dari sesi — sehingga dua tab di kedalaman berbeda tidak saling menimpa.
+ * bukan dari sesi, sehingga dua tab di kedalaman berbeda tidak saling menimpa.
  * Root proyek diasumsikan folder induk dari "includes/".
  */
 function base_url(string $path = ''): string

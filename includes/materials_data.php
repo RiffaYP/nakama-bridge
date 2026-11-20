@@ -1,5 +1,5 @@
 <?php
-// 5 materi inti (dari prototype) — dipakai untuk seeding & fallback.
+// 5 materi inti (dari prototype) - dipakai untuk seeding & fallback.
 declare(strict_types=1);
 
 function core_materials(): array
