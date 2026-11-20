@@ -23,7 +23,7 @@ Options -Indexes
     Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
-# 4) Cache aset statis (CSS/JS/ikon) — mempercepat muat.
+# 4) Cache aset statis (CSS/JS/ikon) - mempercepat muat.
 <IfModule mod_expires.c>
     ExpiresActive On
     ExpiresByType text/css "access plus 7 days"
