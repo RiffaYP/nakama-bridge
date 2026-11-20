@@ -2,14 +2,24 @@
 (function () {
   "use strict";
 
-  /* ---- Toggle tampil/sembunyikan sandi ---- */
+  /* ---- Toggle tampil/sembunyikan sandi (ikon mata SVG) ---- */
+  var EYE_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.26"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
   document.querySelectorAll(".pass-toggle").forEach(function (btn) {
+    btn.setAttribute("tabindex", "-1");
+    btn.setAttribute("aria-pressed", "false");
+    btn.setAttribute("aria-label", "Tampilkan kata sandi");
+    btn.innerHTML = EYE_OPEN;
     btn.addEventListener("click", function () {
       var input = btn.parentElement.querySelector("input");
       if (!input) return;
       var show = input.type === "password";
       input.type = show ? "text" : "password";
-      btn.textContent = show ? "Sembunyi" : "Lihat";
+      btn.innerHTML = show ? EYE_OFF : EYE_OPEN;
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      btn.setAttribute("aria-label", show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+      input.focus();
     });
   });
 
@@ -287,6 +297,159 @@
       if (ev.target && ev.target.name && ev.target.name.indexOf("q[") === 0) update();
     });
     update();
+  })();
+
+  /* ---- Validasi form inline Bahasa Indonesia (gaya Google Forms) ---- */
+  (function () {
+    var WARN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    var errSeq = 0;
+
+    function errorAnchor(el) {
+      if (el.type === "radio") {
+        var likert = el.closest(".likert");
+        return likert || el.parentElement;
+      }
+      var passWrap = el.closest(".input-pass");
+      return passWrap || el;
+    }
+
+    function clearFieldError(el) {
+      var anchor = errorAnchor(el);
+      el.classList.remove("input-error");
+      el.removeAttribute("aria-invalid");
+      var oldId = el.getAttribute("data-err-id");
+      if (oldId) {
+        var oldNode = document.getElementById(oldId);
+        if (oldNode) oldNode.remove();
+        el.removeAttribute("data-err-id");
+        if (el.getAttribute("aria-describedby") === oldId) el.removeAttribute("aria-describedby");
+      } else if (anchor && anchor.nextElementSibling && anchor.nextElementSibling.classList.contains("field-error")) {
+        anchor.nextElementSibling.remove();
+      }
+      var itemQ = el.closest(".item-q");
+      if (itemQ) itemQ.classList.remove("item-q-error");
+    }
+
+    function showFieldError(el, msg) {
+      clearFieldError(el);
+      var anchor = errorAnchor(el);
+      if (!anchor) return;
+      var id = "ferr-" + (++errSeq);
+      var div = document.createElement("div");
+      div.className = "field-error";
+      div.id = id;
+      div.setAttribute("role", "alert");
+      div.innerHTML = WARN_ICON + "<span>" + msg + "</span>";
+      anchor.insertAdjacentElement("afterend", div);
+
+      if (el.type === "radio") {
+        var itemQ = el.closest(".item-q");
+        if (itemQ) itemQ.classList.add("item-q-error");
+      } else {
+        el.classList.add("input-error");
+        el.setAttribute("aria-invalid", "true");
+        el.setAttribute("data-err-id", id);
+        if (!el.getAttribute("aria-describedby")) el.setAttribute("aria-describedby", id);
+      }
+    }
+
+    function getErrorMessage(el, form) {
+      var v = el.validity;
+      if (el.type === "radio") {
+        if (el.required && !form.querySelector('input[type="radio"][name="' + CSS.escape(el.name) + '"]:checked')) {
+          return "Pilih salah satu jawaban";
+        }
+        return "";
+      }
+      if (v.valueMissing) {
+        return el.tagName === "SELECT" ? "Silakan pilih salah satu opsi" : "Bidang ini wajib diisi";
+      }
+      if (v.typeMismatch && el.type === "email") {
+        return "Harus berupa alamat email yang valid";
+      }
+      if (v.tooShort) {
+        return "Minimal " + el.minLength + " karakter";
+      }
+      if (v.rangeUnderflow) {
+        return "Nilai minimal " + el.min;
+      }
+      if (v.rangeOverflow) {
+        return "Nilai maksimal " + el.max;
+      }
+      if (v.patternMismatch) {
+        return "Format isian tidak sesuai";
+      }
+      if (el.id === "password2") {
+        var p1 = form.querySelector("#password");
+        if (p1 && el.value !== p1.value) return "Konfirmasi kata sandi tidak cocok";
+      }
+      return "";
+    }
+
+    document.querySelectorAll("form").forEach(function (form) {
+      var controls = form.querySelectorAll("input:not([type=hidden]):not([type=submit]):not([type=button]), select, textarea");
+      var hasConstraint = false;
+      controls.forEach(function (c) {
+        if (c.required || c.type === "email" || c.minLength > 0 || c.id === "password2") hasConstraint = true;
+      });
+      if (!hasConstraint) return;
+
+      form.setAttribute("novalidate", "");
+
+      controls.forEach(function (el) {
+        var touched = false;
+        el.addEventListener("input", function () {
+          touched = true;
+          if (el.classList.contains("input-error") || el.getAttribute("data-err-id")) {
+            var m = getErrorMessage(el, form);
+            if (!m) clearFieldError(el); else showFieldError(el, m);
+          }
+          if (el.id === "password") {
+            var p2 = form.querySelector("#password2");
+            if (p2 && (p2.classList.contains("input-error") || p2.value !== "")) {
+              var m2 = getErrorMessage(p2, form);
+              if (!m2) clearFieldError(p2); else showFieldError(p2, m2);
+            }
+          }
+        });
+        el.addEventListener("change", function () {
+          touched = true;
+          var m = getErrorMessage(el, form);
+          if (!m) clearFieldError(el); else showFieldError(el, m);
+        });
+        el.addEventListener("blur", function () {
+          if (!touched) return;
+          var m = getErrorMessage(el, form);
+          if (m) showFieldError(el, m); else clearFieldError(el);
+        });
+      });
+
+      form.addEventListener("submit", function (ev) {
+        var firstBad = null;
+        var seenRadios = {};
+        controls.forEach(function (el) {
+          if (el.disabled) return;
+          if (el.type === "radio") {
+            if (seenRadios[el.name]) return;
+            seenRadios[el.name] = true;
+          }
+          var msg = getErrorMessage(el, form);
+          if (msg) {
+            showFieldError(el, msg);
+            if (!firstBad) firstBad = el;
+          } else {
+            clearFieldError(el);
+          }
+        });
+
+        if (firstBad) {
+          ev.preventDefault();
+          var target = firstBad.type === "radio" ? (firstBad.closest(".item-q") || firstBad) : firstBad;
+          if (target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (firstBad.type !== "radio" && firstBad.focus) firstBad.focus({ preventScroll: true });
+        }
+      });
+    });
   })();
 
 })();

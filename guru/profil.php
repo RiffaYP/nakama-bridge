@@ -89,9 +89,9 @@ layout_head('guru-dashboard', $user, 'Profil Guru BK');
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="sandi">
         <label>Kata Sandi Lama</label>
-        <div class="input-pass"><input type="password" name="old" required><button type="button" class="pass-toggle">Lihat</button></div>
+        <div class="input-pass"><input type="password" name="old" required autocomplete="current-password"><button type="button" class="pass-toggle" tabindex="-1" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <label>Kata Sandi Baru</label>
-        <div class="input-pass"><input type="password" name="new" minlength="6" required><button type="button" class="pass-toggle">Lihat</button></div>
+        <div class="input-pass"><input type="password" name="new" minlength="6" required autocomplete="new-password" placeholder="Minimal 6 karakter"><button type="button" class="pass-toggle" tabindex="-1" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <button class="btn" type="submit" style="margin-top:1rem">Ganti Sandi</button>
     </form>
 </div>
