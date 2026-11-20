@@ -71,9 +71,10 @@ layout_head($navId, $user, 'Google Sheets');
 
     <?php if ($googleReady): ?>
         <?php if ($googleTok): ?>
-            <p class="gs-note" style="margin-top:1rem;color:var(--hijau-700);font-weight:600">
-                <span class="badge badge-low">Terhubung<?= !empty($googleTok['email']) ? ': ' . e($googleTok['email']) : '' ?></span>
-            </p>
+            <div class="gs-account">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.3 3.9 29.4 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22 22-9.8 22-22c0-1.5-.2-2.9-.4-4.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.3 3.9 29.4 2 24 2 16.3 2 9.7 6.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 46c5.3 0 10.1-1.8 13.8-4.9l-6.4-5.4c-2 1.5-4.6 2.3-7.4 2.3-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.6 41.6 16.2 46 24 46z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.4l6.4 5.4C41.7 35.3 46 30.1 46 24c0-1.5-.2-2.9-.4-3.5z"/></svg>
+                <span>Akun Google: <strong><?= e($googleTok['email'] ?: 'Terhubung') ?></strong></span>
+            </div>
             <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin-top:1rem">
                 <form method="post" style="margin:0">
                     <?= csrf_field() ?>
