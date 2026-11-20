@@ -9,6 +9,7 @@ desktop.ini
 *.log
 *.bak
 
-# Env lokal (jika nanti dipakai)
+# Env & kredensial lokal
 .env
 .env.*
+config/google.php
