@@ -92,16 +92,13 @@ function dashboard_for(string $role): string
             <?php endforeach; ?>
         </div>
 
-        <?php if ($error): ?>
-            <div class="alert alert-error"><?= e($error) ?></div>
-        <?php endif; ?>
-
         <form method="post" autocomplete="on">
             <?= csrf_field() ?>
             <input type="hidden" name="role" id="login_role" value="<?= e($role) ?>">
 
             <label for="ident">Email / ID Akun</label>
             <input id="ident" type="text" name="ident" required
+                   class="<?= $error ? 'input-error' : '' ?>"
                    data-ph-siswa="contoh: siswa@nakama.id atau S-001"
                    data-ph-guru="contoh: guru.bk@sekolah.sch.id"
                    data-ph-admin="contoh: admin@nakama.id"
@@ -110,11 +107,19 @@ function dashboard_for(string $role): string
 
             <label for="password">Kata Sandi</label>
             <div class="input-pass">
-                <input id="password" type="password" name="password" required placeholder="Kata sandi">
-                <button type="button" class="pass-toggle">Lihat</button>
+                <input id="password" type="password" name="password" required autocomplete="current-password"
+                       class="<?= $error ? 'input-error' : '' ?>" placeholder="Kata sandi">
+                <button type="button" class="pass-toggle" tabindex="-1" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
 
-            <button class="btn btn-block" type="submit" style="margin-top:1.2rem">Masuk</button>
+            <?php if ($error): ?>
+                <div class="auth-error" role="alert">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <span><?= e($error) ?></span>
+                </div>
+            <?php endif; ?>
+
+            <button class="btn btn-block" type="submit" style="margin-top:1.1rem">Masuk</button>
         </form>
 
         <p style="margin-top:1rem;text-align:center;font-size:.85rem">
