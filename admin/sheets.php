@@ -1,5 +1,5 @@
 <?php
-// Google Sheets (Admin) — ekspor CSV rekap asesmen.
+// Google Sheets (Admin) - ekspor CSV & Google Sheets rekap asesmen.
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/layout.php';
