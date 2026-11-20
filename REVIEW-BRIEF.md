@@ -1,13 +1,13 @@
-# BRIEF REVIEW — NAKAMA BRIDGE
+# BRIEF REVIEW - NAKAMA BRIDGE
 
 > **Untuk reviewer (Claude):** Dokumen ini adalah ringkasan teknis sebuah aplikasi web yang sudah jadi, supaya Anda dapat menilai **kualitas keseluruhan** dan khususnya mendeteksi sisa-sisa "*AI slop*" (desain/kode yang terasa hasil generator: generik, tanpa hierarki, dekoratif berlebihan, template-ish). Anda **tidak** diberi akses ke folder proyek maupun screenshot. Semua informasi yang Anda butuhkan ada di dokumen ini. Mohon baca sampai akhir sebelum menjawab.
 >
 > **Yang saya minta dari Anda (jawab eksplisit, bernomor):**
 > 1. Apakah tampilan/desain masih terasa "AI slop"? Sebutkan bagian mana dan **kenapa** (spesifik ke pola CSS/markup yang terlihat di lampiran).
 > 2. Apa yang **kurang** secara UI/UX (hierarki visual, spasi, tipografi, konsistensi, aksesibilitas).
-> 3. Apa yang kurang/kurang tepat secara **kualitas kode** (arsitektur, keamanan, maintainability) — Anda boleh menilai dari potongan kode di lampiran.
+> 3. Apa yang kurang/kurang tepat secara **kualitas kode** (arsitektur, keamanan, maintainability) - Anda boleh menilai dari potongan kode di lampiran.
 > 4. Apa yang kurang secara **kelengkapan fitur** untuk konteks aplikasi (bimbingan & konseling sekolah).
-> 5. Prioritas perbaikan (urut 1–10, dampak terbesar dulu).
+> 5. Prioritas perbaikan (urut 1-10, dampak terbesar dulu).
 > 6. Hal yang **sudah bagus** dan sebaiknya jangan diubah.
 > Beri opini jujur, tidak perlu menyenangkan. Jika sesuatu memang generik, katakan.
 
@@ -15,10 +15,10 @@
 
 ## 1. Konteks Produk
 
-**Nama:** Nakama Bridge — Sistem Informasi Layanan Bimbingan & Konseling (BK) Sekolah.
+**Nama:** Nakama Bridge - Sistem Informasi Layanan Bimbingan & Konseling (BK) Sekolah.
 **Asal:** Rekonstruksi dari sebuah prototype React (Firebase + REST API) yang direplikasi ulang menjadi **PHP native + MySQL** agar bisa di-hosting murah (InfinityFree + phpMyAdmin), sesuai permintaan klien (mahasiswa). Fungsional harus mirip prototype, tapi backend dibuat "nyata" (auth, otorisasi, CRUD, sesi).
 **Pengguna:** Peserta Didik (siswa), Guru BK, Admin Sekolah, Super Admin. Multi-sekolah (multi-tenant).
-**Domain:** psikososial remaja — asesmen 16 butir skala Likert, 4 indikator tekanan sosial, konseling, materi edukasi, kartu dukungan sebaya. Non-diagnostik (bukan alat klinis).
+**Domain:** psikososial remaja - asesmen 16 butir skala Likert, 4 indikator tekanan sosial, konseling, materi edukasi, kartu dukungan sebaya. Non-diagnostik (bukan alat klinis).
 
 **Batasan yang disengaja:** tidak memakai framework (PHP/CSS/JS vanilla), target hosting shared murah, tidak ada build step, tidak ada Node di produksi.
 
@@ -527,9 +527,9 @@ tbody tr:nth-child(even) td { background:#fafcfa; }
 
 ## 7. Kelemahan yang SAYA SENDIRI sudah tahu (mohon nilai apakah ini masalah besar & bagaimana memperbaikinya)
 
-1. **Tanpa router/controller** — tiap halaman PHP mandiri, query inline. Tidak ada lapisan service/repository. Untuk skala ini mungkin cukup, tapi sulit di-test unit.
+1. **Tanpa router/controller** - tiap halaman PHP mandiri, query inline. Tidak ada lapisan service/repository. Untuk skala ini mungkin cukup, tapi sulit di-test unit.
 2. **Kredensial DB sebagai konstanta** di `config/database.php` (bukan env/vault). Dipilih karena shared hosting sederhana.
-3. **Beberapa style inline** masih tersisa di markup (mis. `style="font-size:..."`, gap) alih-alih kelas — konsistensi belum 100%.
+3. **Beberapa style inline** masih tersisa di markup (mis. `style="font-size:..."`, gap) alih-alih kelas - konsistensi belum 100%.
 4. **`next_kode()`** memakai `REGEXP` + `CAST` dan bergantung pada pola kode; rawan race condition bila dua pendaftaran serentak (belum ada transaksi/unique retry).
 5. **Belum ada rate-limit login**, belum ada "remember me", belum ada reset sandi via email.
 6. **Aksesibilitas:** kontras warna, `aria-label` belum menyeluruh; modal belum trap fokus penuh.
@@ -561,6 +561,6 @@ Setelah brief ini direview, sebagian poin di atas dan temuan reviewer sudah diek
 
 ---
 
-## 8. Silakan jawab (format bebas, tapi harus mencakup poin 1–6 di bagian atas)
+## 8. Silakan jawab (format bebas, tapi harus mencakup poin 1-6 di bagian atas)
 
 Terima kasih. Jika perlu asumsi karena potongan kode dipotong, sebutkan asumsinya.
