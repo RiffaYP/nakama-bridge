@@ -15,10 +15,47 @@ $allowedReturns = ['guru/sheets.php', 'admin/sheets.php'];
 $returnPath = (is_array($saved) && in_array($saved['return'] ?? '', $allowedReturns, true))
     ? $saved['return']
     : $defaultReturn;
+$isPopup = is_array($saved) && !empty($saved['popup']);
+
+function google_callback_finish(string $returnPath, bool $isPopup): void
+{
+    if (!$isPopup) {
+        redirect($returnPath);
+    }
+    $target = base_url($returnPath);
+    header('Content-Type: text/html; charset=UTF-8');
+    ?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Menyelesaikan Koneksi Google...</title>
+    <style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#0f2417;background:#f4f7f6}a{color:#0f5132;font-weight:600}</style>
+</head>
+<body>
+<p>Menyelesaikan koneksi Google... <a href="<?= e($target) ?>">Lanjutkan</a></p>
+<script>
+(function () {
+  var target = <?= json_encode($target, JSON_UNESCAPED_SLASHES) ?>;
+  try {
+    if (window.opener && !window.opener.closed) {
+      window.opener.location.href = target;
+      window.close();
+      return;
+    }
+  } catch (e) {}
+  window.location.replace(target);
+})();
+</script>
+</body>
+</html>
+    <?php
+    exit;
+}
 
 if (!google_is_configured()) {
     flash('Integrasi Google belum dikonfigurasi pada server.', 'error');
-    redirect($returnPath);
+    google_callback_finish($returnPath, $isPopup);
 }
 
 $incomingState = $_GET['state'] ?? '';
@@ -30,24 +67,24 @@ if (
     || (time() - (int) ($saved['ts'] ?? 0)) > 600
 ) {
     flash('Sesi otorisasi Google tidak valid atau kedaluwarsa. Silakan coba lagi.', 'error');
-    redirect($returnPath);
+    google_callback_finish($returnPath, $isPopup);
 }
 
 if (!empty($_GET['error'])) {
     flash('Koneksi akun Google dibatalkan.', 'error');
-    redirect($returnPath);
+    google_callback_finish($returnPath, $isPopup);
 }
 
 $code = trim((string) ($_GET['code'] ?? ''));
 if ($code === '') {
     flash('Kode otorisasi Google tidak diterima.', 'error');
-    redirect($returnPath);
+    google_callback_finish($returnPath, $isPopup);
 }
 
 $tok = google_exchange_code($code);
 if (!$tok['ok']) {
     flash($tok['error'], 'error');
-    redirect($returnPath);
+    google_callback_finish($returnPath, $isPopup);
 }
 
 $email = google_fetch_email($tok['access_token']);
@@ -58,4 +95,4 @@ $_SESSION['google_sheets_auth'] = [
 ];
 log_activity('google_oauth_connect', $email ?: 'connected');
 flash('Akun Google berhasil terhubung' . ($email ? ' (' . $email . ')' : '') . '. Anda kini dapat mengekspor langsung ke Google Sheets.');
-redirect($returnPath);
+google_callback_finish($returnPath, $isPopup);

@@ -69,7 +69,7 @@ function google_http_request(string $method, string $url, array $headers = [], ?
     ];
 }
 
-function google_sheets_auth_url(string $returnPath): string
+function google_sheets_auth_url(string $returnPath, bool $popup = false): string
 {
     $allowed = ['guru/sheets.php', 'admin/sheets.php'];
     if (!in_array($returnPath, $allowed, true)) {
@@ -79,6 +79,7 @@ function google_sheets_auth_url(string $returnPath): string
     $_SESSION['google_oauth_state'] = [
         'state'  => $state,
         'return' => $returnPath,
+        'popup'  => $popup,
         'ts'     => time(),
     ];
 
