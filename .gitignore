@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# Log & temp
+*.log
+*.bak
+
+# Env lokal (jika nanti dipakai)
+.env
+.env.*

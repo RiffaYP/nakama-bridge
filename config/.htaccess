@@ -1,0 +1,13 @@
+# Blokir akses langsung ke file konfigurasi & library internal.
+# Letakkan file ini di dalam folder config/ (dan includes/) saat deploy.
+
+# Apache 2.4+
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+
+# Apache 2.2 (fallback)
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

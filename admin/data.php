@@ -1,0 +1,93 @@
+<?php
+// Data Layanan: ringkasan asesmen, konseling, kartu untuk admin.
+declare(strict_types=1);
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/layout.php';
+set_subfolder_depth();
+
+$user = require_role('admin', 'super_admin');
+$sid = $user['school_id'];
+$isSuper = $user['role'] === 'super_admin';
+$scope = $isSuper ? '1=1' : 'school_id = :sid';
+$params = $isSuper ? [] : [':sid' => $sid];
+
+$tab = $_GET['tab'] ?? 'asesmen';
+
+$asesmen = db()->prepare(
+    "SELECT a.*, u.nama, u.kode, c.nama AS kelas FROM assessments a
+     JOIN users u ON u.id = a.user_id LEFT JOIN classes c ON c.id = u.class_id
+     WHERE a.$scope ORDER BY a.dibuat DESC LIMIT 100"
+);
+$asesmen->execute($params);
+$asesmen = $asesmen->fetchAll();
+
+$konseling = db()->prepare(
+    "SELECT k.*, u.nama, u.kode FROM counseling k JOIN users u ON u.id = k.user_id
+     WHERE " . ($isSuper ? '1=1' : 'k.school_id = :sid') . " ORDER BY k.dibuat DESC LIMIT 100"
+);
+$konseling->execute($params);
+$konseling = $konseling->fetchAll();
+
+$cards = db()->prepare(
+    "SELECT * FROM peer_cards WHERE $scope ORDER BY dibuat DESC LIMIT 100"
+);
+$cards->execute($params);
+$cards = $cards->fetchAll();
+
+$log = db()->prepare(
+    "SELECT l.*, u.nama FROM activity_log l LEFT JOIN users u ON u.id = l.user_id
+     WHERE " . ($isSuper ? '1=1' : 'l.school_id = :sid') . " ORDER BY l.created_at DESC LIMIT 100"
+);
+$log->execute($params);
+$log = $log->fetchAll();
+
+layout_head('admin-data', $user, 'Pengelolaan Data Layanan');
+?>
+<div class="card">
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem">
+        <?php foreach (['asesmen'=>'Data Asesmen','konseling'=>'Data Konseling','kartu'=>'Kartu Dukungan','log'=>'Log Aktivitas'] as $t=>$l): ?>
+            <a class="btn <?= $tab === $t ? '' : 'btn-ghost' ?> btn-sm" href="data.php?tab=<?= $t ?>"><?= $l ?></a>
+        <?php endforeach; ?>
+    </div>
+
+    <?php if ($tab === 'asesmen'): ?>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Rata</th><th>Level</th><th>Status</th></tr></thead>
+            <tbody><?php foreach ($asesmen as $r): ?>
+                <tr><td><?= e($r['dibuat']) ?></td><td><?= e($r['nama']) ?></td><td><?= e($r['kelas'] ?? '-') ?></td><td><?= e((string) $r['average_score']) ?></td><td><?= e($r['overall_level']) ?></td><td><?= e($r['status_layanan']) ?></td></tr>
+            <?php endforeach; ?><?php if (!$asesmen) echo empty_row(6, "Belum ada data asesmen."); ?></tbody>
+        </table></div>
+
+    <?php elseif ($tab === 'konseling'): ?>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Tanggal</th><th>Siswa</th><th>Topik</th><th>Status</th><th>Jadwal</th></tr></thead>
+            <tbody><?php foreach ($konseling as $r): ?>
+                <tr><td><?= e($r['dibuat']) ?></td><td><?= e($r['nama']) ?></td><td><?= e($r['topik']) ?></td><td><?= e($r['status']) ?></td><td><?= e(trim(($r['jadwal_tanggal'] ?? '') . ' ' . ($r['jadwal_jam'] ?? ''))) ?: '—' ?></td></tr>
+            <?php endforeach; ?><?php if (!$konseling) echo empty_row(5, "Belum ada data konseling."); ?></tbody>
+        </table></div>
+
+    <?php elseif ($tab === 'kartu'): ?>
+        <?php if (!$cards): ?>
+            <div class="empty"><div class="empty-icon"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><p>Belum ada kartu dukungan.</p></div>
+        <?php else: ?>
+        <div class="card-grid">
+            <?php foreach ($cards as $c): ?>
+                <div class="peer-card <?= e($c['color_theme']) ?>">
+                    <div class="from"><?= e($c['sender_name']) ?> → <?= e($c['target_name']) ?></div>
+                    <div class="msg">"<?= e($c['message']) ?>"</div>
+                    <span class="badge badge-gold"><?= e($c['category']) ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+
+    <?php else: ?>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Waktu</th><th>User</th><th>Aksi</th><th>Detail</th><th>IP</th></tr></thead>
+            <tbody><?php foreach ($log as $r): ?>
+                <tr><td><?= e($r['created_at']) ?></td><td><?= e($r['nama'] ?? '-') ?></td><td><?= e($r['action']) ?></td><td><?= e($r['detail']) ?></td><td><?= e($r['ip']) ?></td></tr>
+            <?php endforeach; ?><?php if (!$log) echo empty_row(5, "Belum ada aktivitas."); ?></tbody>
+        </table></div>
+    <?php endif; ?>
+</div>
+<?php layout_foot(); ?>

@@ -1,0 +1,197 @@
+<?php
+// Manajemen Pengguna (Admin Sekolah: sekolah sendiri; Super Admin: semua).
+declare(strict_types=1);
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/layout.php';
+set_subfolder_depth();
+
+$user = require_role('admin', 'super_admin');
+$sid = $user['school_id'];
+$isSuper = $user['role'] === 'super_admin';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $action = $_POST['action'] ?? '';
+
+    // Batas sekolah: admin terbatas pada sekolahnya.
+    $targetSchool = $isSuper && isset($_POST['school_id']) ? (int) $_POST['school_id'] : $sid;
+
+    if ($action === 'create') {
+        $nama = trim($_POST['nama'] ?? '');
+        $email = trim($_POST['email'] ?? '');
+        $role = $_POST['role'] ?? 'siswa';
+        $pass = $_POST['password'] ?? '';
+        $classId = !empty($_POST['class_id']) ? (int) $_POST['class_id'] : null;
+        $nip = trim($_POST['nip'] ?? '');
+
+        if ($isSuper && in_array($role, ['admin','super_admin'], true)) {
+            $targetSchool = $role === 'super_admin' ? null : $targetSchool;
+        }
+        $allowedRoles = $isSuper ? ['siswa','guru','admin','super_admin'] : ['siswa','guru'];
+
+        if ($nama === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pass) < 6) {
+            flash('Data tidak valid (sandi min 6 karakter).', 'error');
+        } elseif (!in_array($role, $allowedRoles, true)) {
+            flash('Role tidak diizinkan.', 'error');
+        } else {
+            try {
+                $kode = next_kode($role);
+                $roleForSchool = $role;
+                db()->prepare(
+                    'INSERT INTO users (kode, nama, email, password, role, school_id, class_id, nip, status)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, "Aktif")'
+                )->execute([$kode, $nama, $email, password_hash($pass, PASSWORD_DEFAULT), $roleForSchool, $targetSchool, $classId, $nip]);
+                log_activity('user_create', $email . ' role=' . $role);
+                flash('Pengguna dibuat: ' . $kode);
+            } catch (PDOException $e) {
+                flash('Email sudah terdaftar.', 'error');
+            }
+        }
+        redirect('admin/dashboard.php');
+    }
+
+    if ($action === 'toggle') {
+        $id = (int) ($_POST['id'] ?? 0);
+        $scopeSql = $isSuper ? '1=1' : 'school_id = :sid';
+        $params = [':id' => $id];
+        if (!$isSuper) { $params[':sid'] = $sid; }
+        db()->prepare("UPDATE users SET status = IF(status='Aktif','Nonaktif','Aktif') WHERE id=:id AND $scopeSql AND id <> :self")
+            ->execute($params + [':self' => $user['id']]);
+        log_activity('user_toggle', 'id=' . $id);
+        flash('Status pengguna diperbarui.');
+        redirect('admin/dashboard.php');
+    }
+
+    if ($action === 'delete') {
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($id === $user['id']) { flash('Tidak bisa menghapus akun sendiri.', 'error'); redirect('admin/dashboard.php'); }
+        $scopeSql = $isSuper ? '1=1' : 'school_id = :sid';
+        $params = [':id' => $id];
+        if (!$isSuper) { $params[':sid'] = $sid; }
+        db()->prepare("DELETE FROM users WHERE id=:id AND $scopeSql")->execute($params);
+        log_activity('user_delete', 'id=' . $id);
+        flash('Pengguna dihapus.');
+        redirect('admin/dashboard.php');
+    }
+}
+
+// Filter daftar
+$filterRole = $_GET['role'] ?? '';
+$q = trim($_GET['q'] ?? '');
+$where = [];
+$params = [];
+if (!$isSuper) { $where[] = 'u.school_id = :sid'; $params[':sid'] = $sid; }
+if (in_array($filterRole, ['siswa','guru','admin','super_admin'], true)) { $where[] = 'u.role = :role'; $params[':role'] = $filterRole; }
+if ($q !== '') { $where[] = '(u.nama LIKE :q OR u.email LIKE :q OR u.kode LIKE :q)'; $params[':q'] = '%' . $q . '%'; }
+$whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+$rows = db()->prepare(
+    "SELECT u.*, s.nama AS sekolah, c.nama AS kelas
+     FROM users u LEFT JOIN schools s ON s.id = u.school_id LEFT JOIN classes c ON c.id = u.class_id
+     $whereSql ORDER BY u.role, u.nama LIMIT 200"
+);
+$rows->execute($params);
+$rows = $rows->fetchAll();
+
+// Untuk form tambah: daftar kelas & sekolah
+$classes = db()->prepare('SELECT * FROM classes WHERE ' . ($isSuper ? '1=1' : 'school_id = :sid') . ' ORDER BY nama');
+$classes->execute($isSuper ? [] : [':sid' => $sid]);
+$classes = $classes->fetchAll();
+
+$schools = [];
+if ($isSuper) { $schools = db()->query('SELECT id, nama FROM schools ORDER BY nama')->fetchAll(); }
+
+$stat = db()->prepare("SELECT role, COUNT(*) c FROM users WHERE " . ($isSuper ? '1=1' : 'school_id = :sid') . " GROUP BY role");
+$stat->execute($isSuper ? [] : [':sid' => $sid]);
+$stats = ['siswa'=>0,'guru'=>0,'admin'=>0,'super_admin'=>0];
+foreach ($stat->fetchAll() as $s) { $stats[$s['role']] = (int) $s['c']; }
+
+layout_head('admin-dashboard', $user, 'Manajemen Pengguna');
+?>
+<div class="grid grid-4">
+    <div class="stat"><div class="num"><?= $stats['siswa'] ?></div><div class="lbl">Peserta Didik</div></div>
+    <div class="stat"><div class="num"><?= $stats['guru'] ?></div><div class="lbl">Guru BK</div></div>
+    <div class="stat"><div class="num"><?= $stats['admin'] + $stats['super_admin'] ?></div><div class="lbl">Admin</div></div>
+    <div class="stat"><div class="num"><?= array_sum($stats) ?></div><div class="lbl">Total Akun</div></div>
+</div>
+
+<div class="card" style="margin-top:1.1rem">
+    <h2>Tambah Pengguna</h2>
+    <form method="post">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="create">
+        <div class="grid grid-3">
+            <div><label>Nama</label><input name="nama" required></div>
+            <div><label>Email</label><input type="email" name="email" required></div>
+            <div>
+                <label>Role</label>
+                <select name="role">
+                    <option value="siswa">Peserta Didik</option>
+                    <option value="guru">Guru BK</option>
+                    <?php if ($isSuper): ?><option value="admin">Admin Sekolah</option><option value="super_admin">Super Admin</option><?php endif; ?>
+                </select>
+            </div>
+        </div>
+        <div class="grid grid-3">
+            <div><label>Kata Sandi</label><input type="password" name="password" minlength="6" required></div>
+            <div>
+                <label>Kelas (untuk siswa)</label>
+                <select name="class_id"><option value="">—</option><?php foreach ($classes as $c): ?><option value="<?= (int) $c['id'] ?>"><?= e($c['nama']) ?></option><?php endforeach; ?></select>
+            </div>
+            <div><label>NIP (untuk guru)</label><input name="nip"></div>
+        </div>
+        <?php if ($isSuper): ?>
+            <label>Penempatan Sekolah</label>
+            <select name="school_id"><option value="">— (global/super admin)</option><?php foreach ($schools as $s): ?><option value="<?= (int) $s['id'] ?>"><?= e($s['nama']) ?></option><?php endforeach; ?></select>
+        <?php endif; ?>
+        <button class="btn" type="submit" style="margin-top:.8rem">Simpan Pengguna</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Daftar Pengguna</h2>
+    <form method="get" class="grid" style="grid-template-columns:2fr 1fr auto;gap:.5rem;margin-bottom:.8rem">
+        <input name="q" value="<?= e($q) ?>" placeholder="Cari nama/email/ID...">
+        <select name="role">
+            <option value="">Semua Role</option>
+            <?php foreach (['siswa'=>'Siswa','guru'=>'Guru','admin'=>'Admin','super_admin'=>'Super Admin'] as $rv=>$rl): ?>
+                <option value="<?= $rv ?>" <?= $filterRole === $rv ? 'selected' : '' ?>><?= $rl ?></option>
+            <?php endforeach; ?>
+        </select>
+        <button class="btn" type="submit">Cari</button>
+    </form>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>ID</th><th>Nama</th><th>Email</th><th>Role</th><th>Kelas/Sekolah</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+            <?php foreach ($rows as $r): ?>
+                <tr>
+                    <td><?= e($r['kode']) ?></td>
+                    <td><?= e($r['nama']) ?></td>
+                    <td><?= e($r['email']) ?></td>
+                    <td><span class="badge badge-muted"><?= e($r['role']) ?></span></td>
+                    <td><?= e($r['kelas'] ?? $r['sekolah'] ?? '-') ?></td>
+                    <td><span class="badge <?= $r['status'] === 'Aktif' ? 'badge-low' : 'badge-high' ?>"><?= e($r['status']) ?></span></td>
+                    <td>
+                        <?php if ((int) $r['id'] !== $user['id']): ?>
+                        <form method="post" style="display:inline">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="toggle">
+                            <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                            <button class="btn btn-ghost btn-sm" type="submit"><?= $r['status'] === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan' ?></button>
+                        </form>
+                        <form method="post" style="display:inline" data-confirm="Hapus pengguna ini?">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                            <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
+                        </form>
+                        <?php else: ?><small style="color:var(--teks-soft)">(Anda)</small><?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<?php layout_foot(); ?>

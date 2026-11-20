@@ -1,0 +1,12 @@
+{
+  "name": "NAKAMA BRIDGE - BK Digital",
+  "short_name": "NakamaBridge",
+  "description": "Media Pendukung Bimbingan & Konseling Sekolah",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0B3B24",
+  "theme_color": "#0B3B24",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
