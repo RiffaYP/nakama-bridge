@@ -90,8 +90,8 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
 
 ### 1. Peserta Didik (Siswa)
 - **Beranda Portal (berbasis status):** kartu pengumuman sekolah + catatan ketentuan. Jika belum asesmen -> satu ajakan utama "Mulai Asesmen"; jika sudah -> ringkasan skor terakhir di atas plus aksi lanjutan (modul / perbarui asesmen / konseling).
-- **Asesmen 16 Butir:** instrumen 16 butir skala Likert 1–4 dengan penunjuk progres dinamis (X / 16) dan kalkulasi otomatis ke 4 indikator.
-- **Hasil Asesmen:** grafik radar 4 indikator tekanan (Konformitas, Ekspektasi, Edukasi/Sosial, Kecemasan) dengan penyesuaian teks anti-potong, skor total, rata-rata, level (Rendah ≤2,00; Sedang >2,00–3,00; Tinggi >3,00), dan riwayat pengisian. Skema level tunggal dipakai konsisten pada hasil, indikator, dan materi; interpretasi non-diagnostik.
+- **Asesmen 16 Butir:** instrumen 16 butir skala Likert 1-4 dengan penunjuk progres dinamis (X / 16) dan kalkulasi otomatis ke 4 indikator.
+- **Hasil Asesmen:** grafik radar 4 indikator tekanan (Konformitas, Ekspektasi, Edukasi/Sosial, Kecemasan) dengan penyesuaian teks anti-potong, skor total, rata-rata, level (Rendah ≤2,00; Sedang >2,00-3,00; Tinggi >3,00), dan riwayat pengisian. Skema level tunggal dipakai konsisten pada hasil, indikator, dan materi; interpretasi non-diagnostik.
 - **Modul Pertemanan:** 4 modul interaktif:
   - *Modul 1*: Formula 3 Langkah Komunikasi Asertif + simulasi studi kasus 2 skenario dengan umpan balik benar/salah langsung.
   - *Modul 2*: Restrukturisasi kognitif CBT + timer latihan pernapasan ritmis 4-7-8 + penyimpanan kartu reframing pribadi ke database.
@@ -110,7 +110,7 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
 - **Jadwal Konseling:** penerimaan, verifikasi, penjadwalan tanggal/jam, serta catatan konselor privat untuk permohonan konseling siswa.
 - **Ruang Materi:** manajemen materi sekolah (tambah materi baru dan hapus materi buatan sekolah).
 - **Cetak Laporan Resmi:** pratinjau dokumen resmi berkop instansi dengan tanda tangan Kepala Sekolah & Guru BK yang siap cetak / PDF.
-- **Google Sheets:** ekspor langsung ke Google Sheets lewat Google OAuth 2.0 (`drive.file`, cukup isi `config/google.php` — bisa dites di `localhost` maupun hosting) serta pengunduhan berkas rekapitulasi CSV (pemisah titik koma `sep=;` langsung rapi dibuka di Excel regional Indonesia maupun diimpor ke Google Sheets).
+- **Google Sheets:** ekspor langsung ke Google Sheets lewat Google OAuth 2.0 (`drive.file`, cukup isi `config/google.php`, bisa dites di `localhost` maupun hosting) serta pengunduhan berkas rekapitulasi CSV (pemisah titik koma `sep=;` langsung rapi dibuka di Excel regional Indonesia maupun diimpor ke Google Sheets).
 - **Setup Multi-OS:** panduan akses lintas perangkat.
 - **Profil Guru BK:** pengaturan gelar, nama, NIP, unit pelayanan, dan ganti sandi.
 - **Buku Pedoman Operasional Guru BK:** modal panduan resmi 5 bagian (Landasan Filosofis, Interpretasi Skor 16 Butir, Alur 4 Layanan BK, Asas Kerahasiaan ABKIN, dan SOP Tindak Lanjut).
