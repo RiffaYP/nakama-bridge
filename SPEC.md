@@ -1,4 +1,4 @@
-# NAKAMA BRIDGE — Spesifikasi Implementasi (PHP + MySQL)
+# NAKAMA BRIDGE - Spesifikasi Implementasi (PHP + MySQL)
 
 Rekonstruksi prototype `nakama-bridge-bimbingan-konseling-digital.ai.studio`
 sebagai aplikasi **PHP native + MySQL** untuk hosting **InfinityFree** (phpMyAdmin).
@@ -36,7 +36,7 @@ Admin/guru dibuat oleh Admin Sekolah / Super Admin.
 - **Beranda Portal (berbasis status):** kartu pemberitahuan resmi sekolah + catatan ketentuan non-diagnostik selalu tampil. Isi utama menyesuaikan status:
   - *Belum pernah asesmen:* satu ajakan utama "Kenali Tekanan Sosial Anda" dengan tombol "Mulai Asesmen 16 Butir" (mengurangi duplikasi menu sidebar).
   - *Sudah asesmen:* ringkasan skor terakhir di bagian atas (skor /4.00, tingkat, tanggal) + dua aksi kontekstual ("Modul Pertemanan / Perbarui Asesmen" dan "Ajukan Konseling"). Bila status "Perlu Konseling Khusus", muncul ajakan konseling yang suportif.
-- **Asesmen 16 Butir:** Likert 4 skala (STS, TS, S, SS / 1–4) dengan bar progres realtime (X / 16 terjawab), auto-scoring 4 indikator.
+- **Asesmen 16 Butir:** Likert 4 skala (STS, TS, S, SS / 1-4) dengan bar progres realtime (X / 16 terjawab), auto-scoring 4 indikator.
 - **Hasil Asesmen:** skor total (/64), rata-rata (/4.00), satu level konsisten (Rendah/Sedang/Tinggi), grafik radar 4 dimensi (label auto-wrap anti-potong), riwayat asesmen.
 - **Modul Pertemanan:** 4 modul interaktif:
   1. Modul 1: Komunikasi Asertif (Formula 3 Langkah + simulasi studi kasus interaktif 2 skenario).
@@ -176,8 +176,8 @@ nakama-bridge/
 
 ## Skoring asesmen
 
-16 butir, skala 1–4, 4 indikator (butir 1-4, 5-8, 9-12, 13-16).
+16 butir, skala 1-4, 4 indikator (butir 1-4, 5-8, 9-12, 13-16).
 - Indikator avg = sum butir / 4; overall avg = total / 16.
-- Satu skema level digunakan konsisten di indikator, keseluruhan, hasil, dan materi: `≤2,00 Rendah`, `>2,00–3,00 Sedang`, `>3,00 Tinggi`.
+- Satu skema level digunakan konsisten di indikator, keseluruhan, hasil, dan materi: `≤2,00 Rendah`, `>2,00-3,00 Sedang`, `>3,00 Tinggi`.
 - Overall `Tinggi` → status layanan `Perlu Konseling Khusus`, selain itu `Belum Diperiksa`.
 - Interpretasi bersifat deskriptif/non-diagnostik, bukan diagnosis psikologis.
