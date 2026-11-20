@@ -6,39 +6,39 @@ require_once __DIR__ . '/../includes/layout.php';
 set_subfolder_depth();
 
 $user = require_role('admin', 'super_admin');
-$sid = $user['school_id'];
-$isSuper = $user['role'] === 'super_admin';
-$scope = $isSuper ? '1=1' : 'school_id = :sid';
-$params = $isSuper ? [] : [':sid' => $sid];
+[$scopeA, $paramsA] = school_scope($user, 'a');
+[$scopeK, $paramsK] = school_scope($user, 'k');
+[$scopeP, $paramsP] = school_scope($user);
+[$scopeL, $paramsL] = school_scope($user, 'l');
 
 $tab = $_GET['tab'] ?? 'asesmen';
 
 $asesmen = db()->prepare(
     "SELECT a.*, u.nama, u.kode, c.nama AS kelas FROM assessments a
      JOIN users u ON u.id = a.user_id LEFT JOIN classes c ON c.id = u.class_id
-     WHERE a.$scope ORDER BY a.dibuat DESC LIMIT 100"
+     WHERE $scopeA ORDER BY a.dibuat DESC LIMIT 100"
 );
-$asesmen->execute($params);
+$asesmen->execute($paramsA);
 $asesmen = $asesmen->fetchAll();
 
 $konseling = db()->prepare(
     "SELECT k.*, u.nama, u.kode FROM counseling k JOIN users u ON u.id = k.user_id
-     WHERE " . ($isSuper ? '1=1' : 'k.school_id = :sid') . " ORDER BY k.dibuat DESC LIMIT 100"
+     WHERE $scopeK ORDER BY k.dibuat DESC LIMIT 100"
 );
-$konseling->execute($params);
+$konseling->execute($paramsK);
 $konseling = $konseling->fetchAll();
 
 $cards = db()->prepare(
-    "SELECT * FROM peer_cards WHERE $scope ORDER BY dibuat DESC LIMIT 100"
+    "SELECT * FROM peer_cards WHERE $scopeP ORDER BY dibuat DESC LIMIT 100"
 );
-$cards->execute($params);
+$cards->execute($paramsP);
 $cards = $cards->fetchAll();
 
 $log = db()->prepare(
     "SELECT l.*, u.nama FROM activity_log l LEFT JOIN users u ON u.id = l.user_id
-     WHERE " . ($isSuper ? '1=1' : 'l.school_id = :sid') . " ORDER BY l.created_at DESC LIMIT 100"
+     WHERE $scopeL ORDER BY l.created_at DESC LIMIT 100"
 );
-$log->execute($params);
+$log->execute($paramsL);
 $log = $log->fetchAll();
 
 layout_head('admin-data', $user, 'Pengelolaan Data Layanan');
@@ -62,7 +62,7 @@ layout_head('admin-data', $user, 'Pengelolaan Data Layanan');
         <div class="table-wrap"><table>
             <thead><tr><th>Tanggal</th><th>Siswa</th><th>Topik</th><th>Status</th><th>Jadwal</th></tr></thead>
             <tbody><?php foreach ($konseling as $r): ?>
-                <tr><td><?= e($r['dibuat']) ?></td><td><?= e($r['nama']) ?></td><td><?= e($r['topik']) ?></td><td><?= e($r['status']) ?></td><td><?= e(trim(($r['jadwal_tanggal'] ?? '') . ' ' . ($r['jadwal_jam'] ?? ''))) ?: '—' ?></td></tr>
+                <tr><td><?= e($r['dibuat']) ?></td><td><?= e($r['nama']) ?></td><td><?= e($r['topik']) ?></td><td><?= e($r['status']) ?></td><td><?= e(trim(($r['jadwal_tanggal'] ?? '') . ' ' . ($r['jadwal_jam'] ?? ''))) ?: '-' ?></td></tr>
             <?php endforeach; ?><?php if (!$konseling) echo empty_row(5, "Belum ada data konseling."); ?></tbody>
         </table></div>
 
@@ -73,9 +73,11 @@ layout_head('admin-data', $user, 'Pengelolaan Data Layanan');
         <div class="card-grid">
             <?php foreach ($cards as $c): ?>
                 <div class="peer-card <?= e($c['color_theme']) ?>">
-                    <div class="from"><?= e($c['sender_name']) ?> → <?= e($c['target_name']) ?></div>
+                    <div class="peer-head">
+                        <div class="from"><strong><?= e($c['sender_name']) ?></strong> untuk <strong><?= e($c['target_name']) ?></strong></div>
+                        <span class="peer-cat"><?= e($c['category']) ?></span>
+                    </div>
                     <div class="msg">"<?= e($c['message']) ?>"</div>
-                    <span class="badge badge-gold"><?= e($c['category']) ?></span>
                 </div>
             <?php endforeach; ?>
         </div>
