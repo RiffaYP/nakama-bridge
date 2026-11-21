@@ -1,22 +1,23 @@
 <?php
-// Jadwal konseling: verifikasi, jadwalkan, ubah status, catatan konselor.
+// Jadwal konseling: verifikasi, jadwalkan, ubah status, catatan konselor (modal + pagination).
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/layout.php';
 set_subfolder_depth();
 
 $user = require_role('guru', 'admin', 'super_admin');
-$sid = $user['school_id'];
+$sid  = $user['school_id'];
 
 $STATUSES = ['Menunggu Verifikasi', 'Disetujui & Terjadwal', 'Sedang Berlangsung', 'Selesai', 'Ditolak'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $id = (int) ($_POST['id'] ?? 0);
-    $status = $_POST['status'] ?? '';
-    $tgl = $_POST['jadwal_tanggal'] ?? '';
-    $jam = trim($_POST['jadwal_jam'] ?? '');
-    $cat = trim($_POST['catatan_konselor'] ?? '');
+    $id      = (int) ($_POST['id'] ?? 0);
+    $status  = $_POST['status'] ?? '';
+    $tgl     = $_POST['jadwal_tanggal'] ?? '';
+    $jam     = trim($_POST['jadwal_jam'] ?? '');
+    $cat     = trim($_POST['catatan_konselor'] ?? '');
+    $retPage = max(1, (int) ($_POST['page'] ?? 1));
     if ($id && in_array($status, $STATUSES, true)) {
         $scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'school_id = :sid';
         $params = [':status' => $status, ':tgl' => $tgl ?: null, ':jam' => $jam, ':cat' => $cat, ':id' => $id];
@@ -26,21 +27,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         log_activity('counseling_update', 'id=' . $id . ' status=' . $status);
         flash('Status konseling diperbarui.');
     }
-    redirect('guru/konseling.php');
+    redirect('guru/konseling.php' . ($retPage > 1 ? '?page=' . $retPage : ''));
 }
 
-$scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'c.school_id = :sid';
-$params = $user['role'] === 'super_admin' ? [] : [':sid' => $sid];
-$rows = db()->prepare(
+$perPage = 10;
+$page    = max(1, (int) ($_GET['page'] ?? 1));
+[$scopeSql, $scopeParams] = school_scope($user, 'c');
+
+$cntSt = db()->prepare("SELECT COUNT(*) FROM counseling c WHERE $scopeSql");
+$cntSt->execute($scopeParams);
+$totalRows  = (int) $cntSt->fetchColumn();
+$totalPages = max(1, (int) ceil($totalRows / $perPage));
+$page       = min($page, $totalPages);
+$offset     = ($page - 1) * $perPage;
+
+$stmt = db()->prepare(
     "SELECT c.*, u.nama, u.kode, cl.nama AS kelas
      FROM counseling c JOIN users u ON u.id = c.user_id
      LEFT JOIN classes cl ON cl.id = u.class_id
-     WHERE $scopeSql ORDER BY FIELD(c.status,'Menunggu Verifikasi','Disetujui & Terjadwal','Sedang Berlangsung','Selesai','Ditolak'), c.dibuat DESC"
+     WHERE $scopeSql
+     ORDER BY FIELD(c.status,'Menunggu Verifikasi','Disetujui & Terjadwal','Sedang Berlangsung','Selesai','Ditolak'), c.dibuat DESC
+     LIMIT :lim OFFSET :off"
 );
-$rows->execute($params);
-$rows = $rows->fetchAll();
+foreach ($scopeParams as $k => $v) {
+    $stmt->bindValue($k, $v);
+}
+$stmt->bindValue(':lim', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':off', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$rows = $stmt->fetchAll();
 
-$editId = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
+$editId   = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
+$closeUrl = 'konseling.php' . ($page > 1 ? '?page=' . $page : '');
+
+$rec = null;
+if ($editId > 0) {
+    [$editScope, $editParams] = school_scope($user, 'c');
+    $editParams[':id'] = $editId;
+    $ed = db()->prepare(
+        "SELECT c.*, u.nama, u.kode, cl.nama AS kelas
+         FROM counseling c JOIN users u ON u.id = c.user_id
+         LEFT JOIN classes cl ON cl.id = u.class_id
+         WHERE c.id = :id AND $editScope"
+    );
+    $ed->execute($editParams);
+    $rec = $ed->fetch() ?: null;
+}
 
 layout_head('guru-konseling', $user, 'Jadwal Konseling');
 ?>
@@ -50,51 +82,88 @@ layout_head('guru-konseling', $user, 'Jadwal Konseling');
         <table>
             <thead><tr><th>Tanggal</th><th>Siswa</th><th>Topik</th><th>Urgensi</th><th>Status</th><th></th></tr></thead>
             <tbody>
-            <?php foreach ($rows as $r): ?>
-                <tr>
+            <?php foreach ($rows as $r):
+                $isActive = $rec && (int) $rec['id'] === (int) $r['id'];
+                $editHref = 'konseling.php?' . http_build_query($page > 1 ? ['page' => $page, 'edit' => (int) $r['id']] : ['edit' => (int) $r['id']]);
+            ?>
+                <tr class="<?= $isActive ? 'row-active' : '' ?>">
                     <td><?= e($r['dibuat']) ?></td>
                     <td><?= e($r['nama']) ?> <small style="color:var(--teks-soft)">(<?= e($r['kelas'] ?? '-') ?>)</small></td>
                     <td><?= e($r['topik']) ?></td>
                     <td><span class="badge <?= str_contains($r['urgensi'], 'Mendesak') ? 'badge-high' : 'badge-muted' ?>"><?= e($r['urgensi']) ?></span></td>
                     <td><span class="badge <?= $r['status'] === 'Selesai' ? 'badge-low' : ($r['status'] === 'Ditolak' ? 'badge-high' : 'badge-info') ?>"><?= e($r['status']) ?></span></td>
-                    <td><a class="btn btn-ghost btn-sm" href="konseling.php?edit=<?= (int) $r['id'] ?>">Kelola</a></td>
+                    <td class="table-action"><a class="btn <?= $isActive ? '' : 'btn-ghost' ?> btn-sm" href="<?= e($editHref) ?>">Kelola</a></td>
                 </tr>
             <?php endforeach; ?>
             <?php if (!$rows) echo empty_row(6, "Belum ada permohonan konseling."); ?>
             </tbody>
         </table>
     </div>
+    <?php render_pager($page, $totalPages, $totalRows, $perPage, 'konseling.php'); ?>
 </div>
 
-<?php if ($editId):
-    $scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'c.school_id = :sid';
-    $params = [':id' => $editId];
-    if ($user['role'] !== 'super_admin') { $params[':sid'] = $sid; }
-    $ed = db()->prepare("SELECT c.*, u.nama FROM counseling c JOIN users u ON u.id=c.user_id WHERE c.id=:id AND $scopeSql");
-    $ed->execute($params);
-    $rec = $ed->fetch();
-    if ($rec): ?>
-<div class="card">
-    <h2>Kelola Konseling: <?= e($rec['nama']) ?></h2>
-    <p style="color:var(--teks-soft);font-size:.85rem">Topik: <?= e($rec['topik']) ?> · Urgensi: <?= e($rec['urgensi']) ?></p>
-    <?php if ($rec['catatan']): ?><p style="margin-top:.5rem;background:var(--hijau-50);padding:.6rem;border-radius:8px;font-size:.85rem">Keluhan siswa: <?= e($rec['catatan']) ?></p><?php endif; ?>
-    <form method="post">
-        <?= csrf_field() ?>
-        <input type="hidden" name="id" value="<?= (int) $rec['id'] ?>">
-        <div class="grid grid-3">
+<?php if ($rec): ?>
+<div class="modal open" id="konselingModal" data-close-url="<?= e($closeUrl) ?>" role="dialog" aria-modal="true" aria-labelledby="konselingModalTitle">
+    <div class="modal-panel modal-panel-form modal-panel-md">
+        <div class="modal-head-clean">
             <div>
-                <label>Status</label>
-                <select name="status">
-                    <?php foreach ($STATUSES as $s): ?><option <?= $s === $rec['status'] ? 'selected' : '' ?>><?= e($s) ?></option><?php endforeach; ?>
-                </select>
+                <h2 id="konselingModalTitle">Kelola Permohonan Konseling</h2>
+                <div class="modal-head-sub">
+                    <?= e($rec['nama']) ?> (<?= e($rec['kode']) ?>) &middot; <?= e($rec['kelas'] ?? '-') ?> &middot; <?= e($rec['dibuat']) ?>
+                </div>
             </div>
-            <div><label>Tanggal Jadwal</label><input type="date" name="jadwal_tanggal" value="<?= e($rec['jadwal_tanggal'] ?? '') ?>"></div>
-            <div><label>Jam</label><input name="jadwal_jam" value="<?= e($rec['jadwal_jam'] ?? '') ?>" placeholder="10.00 WIB"></div>
+            <a href="<?= e($closeUrl) ?>" class="modal-x" data-close-modal aria-label="Tutup modal">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </a>
         </div>
-        <label>Catatan Konselor (privat)</label>
-        <textarea name="catatan_konselor"><?= e($rec['catatan_konselor'] ?? '') ?></textarea>
-        <button class="btn" type="submit" style="margin-top:.8rem">Simpan &amp; Verifikasi</button>
-    </form>
+
+        <div class="modal-body-scroll">
+            <div class="catatan-meta">
+                <span>Topik: <strong><?= e($rec['topik']) ?></strong></span>
+                <span>Urgensi: <span class="badge <?= str_contains($rec['urgensi'], 'Mendesak') ? 'badge-high' : 'badge-muted' ?>"><?= e($rec['urgensi']) ?></span></span>
+                <span>Tempat: <strong><?= e($rec['tempat'] ?: '-') ?></strong></span>
+                <?php if (!empty($rec['waktu_diminati'])): ?>
+                    <span>Waktu Diminati: <strong><?= e($rec['waktu_diminati']) ?></strong></span>
+                <?php endif; ?>
+            </div>
+
+            <?php if (!empty($rec['catatan'])): ?>
+            <div class="keluhan-box">
+                <div class="keluhan-box-label">Keluhan Siswa</div>
+                <?= nl2br(e($rec['catatan'])) ?>
+            </div>
+            <?php endif; ?>
+
+            <form method="post" id="formKonselingEdit">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="<?= (int) $rec['id'] ?>">
+                <input type="hidden" name="page" value="<?= $page ?>">
+                <div class="grid grid-3">
+                    <div>
+                        <label for="status_konseling">Status</label>
+                        <select id="status_konseling" name="status">
+                            <?php foreach ($STATUSES as $s): ?><option <?= $s === $rec['status'] ? 'selected' : '' ?>><?= e($s) ?></option><?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="jadwal_tanggal">Tanggal Jadwal</label>
+                        <input id="jadwal_tanggal" type="date" name="jadwal_tanggal" value="<?= e($rec['jadwal_tanggal'] ?? '') ?>">
+                    </div>
+                    <div>
+                        <label for="jadwal_jam">Jam</label>
+                        <input id="jadwal_jam" name="jadwal_jam" value="<?= e($rec['jadwal_jam'] ?? '') ?>" placeholder="10.00 WIB">
+                    </div>
+                </div>
+                <label for="catatan_konselor">Catatan Konselor (Privat)</label>
+                <textarea id="catatan_konselor" name="catatan_konselor" placeholder="Tulis catatan hasil verifikasi atau sesi konseling..."><?= e($rec['catatan_konselor'] ?? '') ?></textarea>
+            </form>
+        </div>
+
+        <div class="modal-foot-actions">
+            <a href="<?= e($closeUrl) ?>" class="btn btn-ghost" data-close-modal>Batal</a>
+            <button class="btn" type="submit" form="formKonselingEdit">Simpan &amp; Verifikasi</button>
+        </div>
+    </div>
 </div>
-<?php endif; endif; ?>
+<?php endif; ?>
 <?php layout_foot(); ?>
