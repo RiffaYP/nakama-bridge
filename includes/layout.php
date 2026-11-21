@@ -199,7 +199,7 @@ function layout_head(string $active, array $user, string $title): void
 
         <main class="content">
             <?php if ($flash): ?>
-                <div class="alert alert-<?= e($flash['type']) ?> alert-dismissible" role="status">
+                <div class="alert alert-<?= e($flash['type']) ?> alert-dismissible toast-flash" role="status" aria-live="polite">
                     <span><?= e($flash['msg']) ?></span>
                     <button type="button" class="alert-close" aria-label="Tutup pemberitahuan">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
