@@ -112,8 +112,8 @@ layout_head($user['role'] === 'guru' ? 'guru-dashboard' : 'admin-agregat', $user
     <div class="card" style="margin:0">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--garis);padding-bottom:.8rem">
             <div>
-                <h3 style="text-transform:uppercase;letter-spacing:.4px;font-size:.85rem">Rata-rata Tingkat Tekanan Per Indikator (Agregat Sekolah)</h3>
-                <p style="font-size:.78rem;color:var(--teks-soft)"><?= $nSiswaAsesmen === 0 ? 'Indikator akan aktif saat ada asesmen masuk' : 'Berdasarkan kalkulasi otomatis 16 butir' ?></p>
+                <h3 style="margin:0;font-size:.95rem">Rata-rata Tingkat Tekanan Per Indikator</h3>
+                <p style="font-size:.78rem;color:var(--teks-soft);margin-top:.15rem"><?= $nSiswaAsesmen === 0 ? 'Indikator akan aktif saat ada asesmen masuk' : 'Agregat sekolah berdasarkan 16 butir asesmen' ?></p>
             </div>
             <span class="meta-label">4 Indikator BK</span>
         </div>
@@ -137,8 +137,8 @@ layout_head($user['role'] === 'guru' ? 'guru-dashboard' : 'admin-agregat', $user
     </div>
 
     <div class="card" style="margin:0">
-        <h3 style="text-transform:uppercase;letter-spacing:.4px;font-size:.85rem">Distribusi Tingkat Kebutuhan Siswa</h3>
-        <p style="font-size:.78rem;color:var(--teks-soft);margin-bottom:.8rem">Klasifikasi hasil asesmen</p>
+        <h3 style="margin:0;font-size:.95rem">Distribusi Tingkat Kebutuhan Siswa</h3>
+        <p style="font-size:.78rem;color:var(--teks-soft);margin:.15rem 0 .85rem">Klasifikasi hasil asesmen</p>
 
         <div class="dist-row dist-aman">
             <div><strong>Tekanan Rendah (Aman)</strong><div class="dist-sub">Resiliensi mandiri sangat baik</div></div>
