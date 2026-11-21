@@ -133,7 +133,7 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
 - Sesi: cookie `HttpOnly`, `SameSite=Lax`, `secure` otomatis saat HTTPS, `session.use_strict_mode`.
 - Pemisahan data sekolah terisolasi (*multi-tenant scoping* otomatis); akses `?id=` diverifikasi kepemilikannya.
 - Fitur tampil/sembunyikan sandi dengan ikon mata SVG (`tabindex="-1"`, ramah navigasi keyboard `Tab`) serta validasi formulir inline berbahasa Indonesia.
-- Pencatatan otomatis riwayat aksi penting pengguna pada tabel `activity_log`.
+- Pencatatan otomatis riwayat aksi penting pengguna pada tabel `log_aktivitas`.
 - Seluruh luaran teks dilindungi dari serangan XSS dengan fungsi sanitasi `htmlspecialchars`.
 - Query database memakai *prepared statements* PDO (anti SQL Injection).
 - `.htaccess` memblokir `.sql/.md/.env/.log`, directory listing, dan akses langsung ke `config/` + `includes/`.

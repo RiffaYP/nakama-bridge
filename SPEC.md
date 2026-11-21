@@ -25,8 +25,8 @@ Admin/guru dibuat oleh Admin Sekolah / Super Admin.
 
 ## Pemisahan data (multi-tenant)
 
-- Setiap `users.school_id` → tabel `schools`.
-- Admin Sekolah & Guru BK hanya query `WHERE school_id = :sess_school`.
+- Setiap `pengguna.id_sekolah` → tabel `sekolah`.
+- Admin Sekolah & Guru BK hanya query `WHERE id_sekolah = :sess_school`.
 - Super Admin lintas sekolah.
 - Semua query ditegakkan di server (`includes/auth.php` + helper scope).
 
@@ -88,7 +88,7 @@ Admin/guru dibuat oleh Admin Sekolah / Super Admin.
 - Otorisasi server-side di setiap halaman (`require_role()`); akses `?id=` memverifikasi kepemilikan (`user_id`) atau scope sekolah.
 - Multi-tenant query scoping otomatis (`school_scope()`), termasuk pada `admin/data.php` dan seluruh query `JOIN` per peran.
 - Escape output konsisten dengan `htmlspecialchars` (helper `e()`).
-- Log aktivitas otomatis di tabel `activity_log`.
+- Log aktivitas otomatis di tabel `log_aktivitas`.
 - **`base_url()` dihitung dari path skrip** (bukan sesi), aman untuk root maupun subfolder hosting.
 - **`.htaccess`:** `Options -Indexes`, blokir akses langsung ke `config/` & `includes/`, larang unduh `.sql/.md/.env/.log`, header keamanan dasar (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), cache aset statis.
 - **Aksesibilitas:** `:focus-visible`, `prefers-reduced-motion` (matikan animasi napas & transisi bila diminta), `aria-label`/`aria-expanded` pada tombol menu morphing `☰` ↔ `×`, `<nav>` berlabel, `role="progressbar"` pada progres asesmen, fokus terkunci + Esc pada modal, `tabindex="-1"` pada tombol toggle sandi.
@@ -97,17 +97,17 @@ Admin/guru dibuat oleh Admin Sekolah / Super Admin.
 
 ## Data (sesuai ketentuan klien)
 
-- Akun & ID pengguna → `users`
-- Nama & profil (termasuk NIP & unit Guru BK) → `users`
-- Sekolah & kelas → `schools`, `classes`
-- Role akun → `users.role`
-- Guru pembimbing → `users.role=guru`, `classes.guru_id`
-- Kode sekolah & kelas → `schools.kode`, `classes.kode`
-- Progres kegiatan → `progress` (materi/modul/asesmen)
-- Data asesmen → `assessments`
-- Data konseling → `counseling`
-- Komitmen siswa → `commitments`
-- Catatan aktivitas pengelolaan akun → `activity_log`
+- Akun & ID pengguna → `pengguna`
+- Nama & profil (termasuk NIP & unit Guru BK) → `pengguna`
+- Sekolah & kelas → `sekolah`, `kelas`
+- Role akun → `pengguna.peran`
+- Guru pembimbing → `pengguna.peran=guru`, `kelas.id_guru`
+- Kode sekolah & kelas → `sekolah.kode`, `kelas.kode`
+- Progres kegiatan → `kemajuan` (materi/modul/asesmen)
+- Data asesmen → `asesmen`
+- Data konseling → `konseling`
+- Komitmen siswa → `komitmen`
+- Catatan aktivitas pengelolaan akun → `log_aktivitas`
 
 ## Struktur folder
 

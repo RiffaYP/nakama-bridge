@@ -54,8 +54,8 @@ database.sql  seed.sql
 
 ## 3. Skema Database (ringkas)
 
-Tabel: `schools`, `classes`, `users` (role ENUM siswa/guru/admin/super_admin), `indicators` (4), `assessment_items` (16), `assessments`, `assessment_answers`, `counseling`, `peer_cards`, `materials` (is_core flag; sections_json JSON), `progress` (UNIQUE user+jenis+ref_id), `commitments`, `notifications`, `branding`, `activity_log`.
-Semua relasi pakai FK + `ON DELETE CASCADE/SET NULL`. Multi-tenant via `school_id` di mana-mana; Super Admin = lintas sekolah.
+Tabel: `sekolah`, `kelas`, `pengguna` (peran ENUM siswa/guru/admin/super_admin), `indikator` (4), `butir_asesmen` (16), `asesmen`, `jawaban_asesmen`, `konseling`, `kartu_teman`, `materi` (inti flag; konten_json JSON), `kemajuan` (UNIQUE id_pengguna+jenis+id_referensi), `komitmen`, `notifikasi`, `identitas_sekolah`, `log_aktivitas`.
+Semua relasi pakai FK + `ON DELETE CASCADE/SET NULL`. Multi-tenant via `id_sekolah` di mana-mana; Super Admin = lintas sekolah.
 
 Fungsi skoring (lihat lampiran): total/16 = rata-rata; per indikator rata-rata 4 butir; level `<=2 Rendah / <=3 Sedang / >3 Tinggi`; overall "Tinggi" → status layanan "Perlu Konseling Khusus".
 
@@ -518,7 +518,7 @@ tbody tr:nth-child(even) td { background:#fafcfa; }
 
 - `php -l` seluruh 36 file PHP: **0 error**.
 - Login 3 peran + validasi tab/role: berfungsi.
-- Asesmen end-to-end di MySQL (import `database.sql` + `seed.sql`): render 16 butir → submit → skor tersimpan (total 48, rata 3.00, level Sedang) → tampil di hasil. 16 jawaban tersimpan. `activity_log` mencatat login & submit.
+- Asesmen end-to-end di MySQL (import `database.sql` + `seed.sql`): render 16 butir → submit → skor tersimpan (total 48, rata 3.00, level Sedang) → tampil di hasil. 16 jawaban tersimpan. `log_aktivitas` mencatat login & submit.
 - Multi-tenant: guru sekolah A **tidak** melihat data siswa sekolah B (diuji dengan 2 sekolah).
 - Responsif: 24 halaman (siswa 9, guru 8, admin 7) di 390px iPhone → **nol horizontal overflow**; 768px → ok.
 - Ekspor CSV: terverifikasi bersih (BOM UTF-8, pemisah `;` + baris `sep=;` agar rapi di Excel regional Indonesia).
