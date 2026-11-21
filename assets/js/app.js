@@ -175,22 +175,70 @@
     if (m && ev.target === m && window.closePanduan) window.closePanduan();
   });
 
-  /* ---- Sidebar mobile: tutup saat klik di luar ---- */
-  window.toggleSidebar = function (btn) {
+  /* ---- Sidebar mobile: morph ☰ <-> ×, backdrop, Esc, dan animasi tutup halus saat klik menu ---- */
+  (function () {
     var sb = document.getElementById("sidebar");
-    if (!sb) return;
-    var open = sb.classList.toggle("open");
-    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
-  };
-  document.addEventListener("click", function (ev) {
-    var sb = document.getElementById("sidebar");
-    if (!sb || !sb.classList.contains("open")) return;
-    if (sb.contains(ev.target)) return;
-    if (ev.target.closest && ev.target.closest(".menu-toggle")) return;
-    sb.classList.remove("open");
-    var mt = document.querySelector(".menu-toggle");
-    if (mt) mt.setAttribute("aria-expanded", "false");
-  });
+    var bd = document.getElementById("sidebarBackdrop");
+    var mt = document.getElementById("menuToggle") || document.querySelector(".menu-toggle");
+    var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function setOpen(open) {
+      if (!sb) return;
+      sb.classList.toggle("open", open);
+      if (bd) bd.classList.toggle("open", open);
+      if (mt) {
+        mt.classList.toggle("is-open", open);
+        mt.setAttribute("aria-expanded", open ? "true" : "false");
+        mt.setAttribute("aria-label", open ? "Tutup menu navigasi" : "Buka menu navigasi");
+      }
+      if (!document.querySelector(".modal.open")) {
+        document.body.style.overflow = open ? "hidden" : "";
+      }
+    }
+
+    window.toggleSidebar = function () {
+      if (!sb) return;
+      setOpen(!sb.classList.contains("open"));
+    };
+    window.closeSidebar = function () { setOpen(false); };
+
+    if (bd) {
+      bd.addEventListener("click", function () { setOpen(false); });
+    }
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && sb && sb.classList.contains("open")) setOpen(false);
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 860 && sb && sb.classList.contains("open")) setOpen(false);
+    });
+
+    if (sb) {
+      sb.querySelectorAll(".nav-link").forEach(function (link) {
+        link.addEventListener("click", function (ev) {
+          if (window.innerWidth > 860 || !sb.classList.contains("open")) return;
+          if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+          ev.preventDefault();
+          var href = link.getAttribute("href");
+          var alreadyActive = link.classList.contains("active");
+
+          sb.querySelectorAll(".nav-link.active").forEach(function (a) { a.classList.remove("active"); });
+          link.classList.add("active");
+          setOpen(false);
+
+          if (!alreadyActive && href) {
+            setTimeout(function () { window.location.href = href; }, reducedMotion ? 0 : 230);
+          }
+        });
+      });
+
+      var helpBtn = sb.querySelector(".sidebar-help");
+      if (helpBtn) {
+        helpBtn.addEventListener("click", function () {
+          if (window.innerWidth <= 860 && sb.classList.contains("open")) setOpen(false);
+        });
+      }
+    }
+  })();
 
   /* ---- Modal panduan: fokus & Esc ---- */
   (function () {
