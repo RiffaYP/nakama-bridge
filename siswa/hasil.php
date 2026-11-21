@@ -43,7 +43,7 @@ layout_head('hasil', $user, 'Hasil Asesmen');
 <?php else: ?>
     <div class="card">
         <h2>Ringkasan Hasil</h2>
-        <p style="color:var(--teks-soft);font-size:.85rem">Diambil: <?= e($res['dibuat']) ?> · ID #<?= (int) $res['id'] ?></p>
+        <p style="color:var(--teks-soft);font-size:.85rem">Diambil: <?= e(format_datetime_text($res['dibuat'])) ?> &middot; ID #<?= (int) $res['id'] ?></p>
         <div class="grid grid-3" style="margin-top:.8rem">
             <div class="stat"><div class="num"><?= (int) $res['total_score'] ?></div><div class="lbl">Skor Total (/64)</div></div>
             <div class="stat"><div class="num"><?= e((string) $res['average_score']) ?></div><div class="lbl">Rata-rata (/4)</div></div>
@@ -86,8 +86,8 @@ layout_head('hasil', $user, 'Hasil Asesmen');
                 <tbody>
                 <?php foreach ($history as $h): ?>
                     <tr>
-                        <td><?= e($h['dibuat']) ?></td>
-                        <td><?= e((string) $h['average_score']) ?></td>
+                        <td><?= format_datetime_cell($h['dibuat']) ?></td>
+                        <td class="cell-nowrap"><?= e((string) $h['average_score']) ?></td>
                         <td><?= e($h['overall_level']) ?></td>
                         <td><a class="btn btn-ghost btn-sm" href="hasil.php?id=<?= (int) $h['id'] ?>">Lihat</a></td>
                     </tr>

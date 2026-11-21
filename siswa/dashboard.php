@@ -61,7 +61,7 @@ layout_head('beranda', $user, 'Beranda Portal');
                 </div>
                 <div style="margin-top:.4rem">
                     Tingkat: <span class="badge badge-<?= $last['overall_level'] === 'Tinggi' ? 'high' : ($last['overall_level'] === 'Sedang' ? 'mid' : 'low') ?>"><?= e($last['overall_level']) ?></span>
-                    <span style="font-size:.78rem;color:var(--teks-soft)">&middot; <?= e($last['dibuat']) ?></span>
+                    <span style="font-size:.78rem;color:var(--teks-soft)">&middot; <?= e(format_datetime_text($last['dibuat'])) ?></span>
                 </div>
             </div>
             <a class="btn btn-ghost" href="hasil.php">Lihat Profil Hasil <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>

@@ -79,7 +79,7 @@ layout_head('konseling', $user, 'Konseling Privat');
             <tbody>
             <?php foreach ($rows as $r): ?>
                 <tr>
-                    <td><?= e($r['dibuat']) ?></td>
+                    <td><?= format_datetime_cell($r['dibuat']) ?></td>
                     <td><?= e($r['topik']) ?></td>
                     <td><span class="badge <?= $r['status'] === 'Selesai' ? 'badge-low' : ($r['status'] === 'Ditolak' ? 'badge-high' : 'badge-info') ?>"><?= e($r['status']) ?></span></td>
                     <td><?= e(trim(($r['jadwal_tanggal'] ?? '') . ' ' . ($r['jadwal_jam'] ?? ''))) ?: 'Belum dijadwalkan' ?></td>
