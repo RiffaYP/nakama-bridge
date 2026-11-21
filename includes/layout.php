@@ -74,6 +74,27 @@ function empty_row(int $colspan, string $msg): string
     return '<tr><td colspan="' . $colspan . '" class="empty-cell">' . e($msg) . '</td></tr>';
 }
 
+// Format tanggal-waktu Indonesia yang ringkas & konsisten (tidak menampilkan raw SQL).
+function format_datetime_text(?string $ts): string
+{
+    if (!$ts) return '-';
+    $t = strtotime($ts);
+    if ($t === false) return e($ts);
+    $bln = [1=>'Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    return date('j', $t) . ' ' . $bln[(int) date('n', $t)] . ' ' . date('Y, H:i', $t);
+}
+
+function format_datetime_cell(?string $ts): string
+{
+    if (!$ts) return '-';
+    $t = strtotime($ts);
+    if ($t === false) return e($ts);
+    $bln = [1=>'Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    $tgl = date('j', $t) . ' ' . $bln[(int) date('n', $t)] . ' ' . date('Y', $t);
+    $jam = date('H:i', $t);
+    return '<div class="cell-main cell-nowrap">' . e($tgl) . '</div><div class="cell-sub cell-nowrap">' . e($jam) . '</div>';
+}
+
 // Navigasi halaman tabel (pagination 1 / N) yang ringkas & konsisten.
 function render_pager(int $page, int $totalPages, int $totalRows, int $perPage, string $baseHref): void
 {
