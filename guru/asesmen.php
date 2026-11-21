@@ -60,14 +60,14 @@ layout_head('guru-asesmen', $user, 'Respon & Data Siswa');
                     <td><?= e((string) $r['average_score']) ?></td>
                     <td><span class="badge <?= $r['overall_level'] === 'Tinggi' ? 'badge-high' : ($r['overall_level'] === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($r['overall_level']) ?></span></td>
                     <td><?= e($r['status_layanan']) ?></td>
-                    <td style="max-width:200px">
+                    <td>
                         <?php if ($hasNote): ?>
-                            <span title="<?= e($summaryText) ?>"><?= e(mb_strlen($summaryText) > 36 ? mb_substr($summaryText, 0, 36) . '...' : $summaryText) ?></span>
+                            <span class="note-preview" title="<?= e($summaryText) ?>"><?= e($summaryText) ?></span>
                         <?php else: ?>
                             <span style="color:var(--teks-soft)">Belum ada</span>
                         <?php endif; ?>
                     </td>
-                    <td>
+                    <td class="table-action">
                         <a class="btn <?= $isActive ? '' : 'btn-ghost' ?> btn-sm" href="asesmen.php?edit=<?= (int) $r['id'] ?>#catatan-box">
                             <?= $hasNote ? 'Edit Catatan' : 'Tulis Catatan' ?>
                         </a>
@@ -104,7 +104,7 @@ layout_head('guru-asesmen', $user, 'Respon & Data Siswa');
         <span>Kelas: <strong><?= e($rec['kelas'] ?? '-') ?></strong></span>
         <span>Tanggal Asesmen: <strong><?= e($rec['dibuat']) ?></strong></span>
         <span>Skor Rata-rata: <strong><?= e((string) $rec['average_score']) ?> / 4.00</strong></span>
-        <span>Level: <strong class="badge <?= $rec['overall_level'] === 'Tinggi' ? 'badge-high' : ($rec['overall_level'] === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($rec['overall_level']) ?></strong></span>
+        <span>Level: <span class="badge <?= $rec['overall_level'] === 'Tinggi' ? 'badge-high' : ($rec['overall_level'] === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($rec['overall_level']) ?></span></span>
     </div>
     <form method="post">
         <?= csrf_field() ?>
