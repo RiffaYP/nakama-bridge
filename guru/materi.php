@@ -156,7 +156,7 @@ layout_head($navId, $user, 'Ruang Materi');
         <?php else: ?>
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem">
                 <div>
-                    <p style="font-size:.78rem;color:var(--teks-soft);margin-bottom:.2rem"><?= e($active['category']) ?> &middot; Estimasi <?= (int) $active['duration_min'] ?> menit</p>
+                    <p class="materi-meta" style="font-size:.78rem;color:var(--teks-soft);margin-bottom:.2rem"><?= e($active['category']) ?> &middot; Estimasi <?= (int) $active['duration_min'] ?> menit</p>
                     <h2><?= e($active['title']) ?></h2>
                 </div>
                 <?php if (!$active['is_core']): ?>
@@ -169,7 +169,7 @@ layout_head($navId, $user, 'Ruang Materi');
                 <?php endif; ?>
             </div>
             <p style="margin:.6rem 0"><?= e($active['summary']) ?></p>
-            <?php if (!empty($active['reference'])): ?><p style="font-size:.78rem;color:var(--teks-soft)"><em>Rujukan: <?= e($active['reference']) ?></em></p><?php endif; ?>
+            <?php if (!empty($active['reference'])): ?><p class="materi-meta" style="font-size:.78rem;color:var(--teks-soft)"><em>Rujukan: <?= e($active['reference']) ?></em></p><?php endif; ?>
 
             <?php if ($payload): ?>
                 <?php foreach (($payload['sections'] ?? []) as $sec): ?>
@@ -177,7 +177,7 @@ layout_head($navId, $user, 'Ruang Materi');
                     <?php foreach (($sec['paragraphs'] ?? []) as $para): ?><p style="margin-bottom:.5rem"><?= e($para) ?></p><?php endforeach; ?>
                     <?php if (!empty($sec['keyPoints'])): ?><ul style="margin:.4rem 0 .8rem 1.2rem"><?php foreach ($sec['keyPoints'] as $kp): ?><li><?= e($kp) ?></li><?php endforeach; ?></ul><?php endif; ?>
                     <?php if (!empty($sec['table'])): ?>
-                        <div class="table-wrap" style="margin:.6rem 0"><table>
+                        <div class="table-wrap"><table>
                             <thead><tr><?php foreach ($sec['table']['headers'] as $h): ?><th><?= e($h) ?></th><?php endforeach; ?></tr></thead>
                             <tbody><?php foreach ($sec['table']['rows'] as $row): ?><tr><?php foreach ($row as $cell): ?><td><?= e((string) $cell) ?></td><?php endforeach; ?></tr><?php endforeach; ?></tbody>
                         </table></div>

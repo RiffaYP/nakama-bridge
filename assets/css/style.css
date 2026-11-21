@@ -604,7 +604,12 @@ tbody tr.row-active td { background: #eef6f1; }
 
 .materi-filter { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; margin: 0 0 1rem; }
 .materi-cats { display: flex; flex-wrap: wrap; gap: .4rem; }
-.chip { padding: .4rem .8rem; border-radius: 999px; font-size: .8rem; font-weight: 600; border: 1px solid var(--garis); background: #fff; color: var(--teks-soft); text-decoration: none; }
+.chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: .4rem .85rem; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  line-height: 1.2; border: 1px solid var(--garis); background: #fff;
+  color: var(--teks-soft); text-decoration: none;
+}
 .chip:hover { border-color: var(--hijau-500); text-decoration: none; }
 .chip.active { background: var(--hijau-700); color: #fff; border-color: var(--hijau-700); }
 .materi-search { position: relative; flex: 1; min-width: 200px; max-width: 280px; }
@@ -623,7 +628,30 @@ tbody tr.row-active td { background: #eef6f1; }
 .materi-item .badge { margin-top: .2rem; }
 #materiReader h2 { font-size: 1.32rem; line-height: 1.3; letter-spacing: -.015em; margin-bottom: .5rem; }
 #materiReader h3 { font-size: 1.02rem; margin: 1.2rem 0 .45rem; }
-#materiReader p, #materiReader li { line-height: 1.72; }
+#materiReader > p {
+  line-height: 1.72; text-align: justify; text-justify: inter-word;
+  hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
+}
+#materiReader p.materi-meta, #materiReader blockquote p { text-align: left; hyphens: none; -webkit-hyphens: none; }
+#materiReader li { line-height: 1.7; text-align: left; }
+#materiReader .table-wrap {
+  margin: .75rem 0 1rem; border: 1px solid #d8e0db; border-radius: 6px;
+  background: #fff; scrollbar-width: thin; scrollbar-color: #9eb3a7 #eef2ee;
+}
+#materiReader table { font-size: .84rem; }
+#materiReader thead th {
+  background: #f4f7f5; color: var(--teks); font-weight: 600;
+  border-bottom: 1px solid #d8e0db; padding: .58rem .75rem; vertical-align: middle;
+}
+#materiReader td {
+  padding: .58rem .75rem; vertical-align: top; line-height: 1.5;
+  border-bottom: 1px solid #edf2ef;
+}
+#materiReader th + th, #materiReader td + td { border-left: 1px solid #edf2ef; }
+#materiReader tbody tr:last-child td { border-bottom: none; }
+@media (max-width: 560px) {
+  #materiReader > p, #materiReader li { font-size: .9rem; }
+}
 
 /* ========== Responsif umum: cegah overflow ========== */
 img, canvas, table, pre { max-width: 100%; }
@@ -670,12 +698,13 @@ img, canvas, table, pre { max-width: 100%; }
   .content { padding: 0; max-width: none; }
   .card { box-shadow: none; border: none; padding: 0; }
   body { background: #fff; }
+  .sign-row { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 2rem !important; break-inside: avoid; }
 }
 .report-head { text-align: center; border-bottom: 3px double var(--hijau-700); padding-bottom: .8rem; margin-bottom: 1rem; }
 .report-head h2 { font-size: 1.15rem; }
 .report-head p { font-size: .82rem; color: var(--teks-soft); }
-.sign-row { display: flex; justify-content: space-between; margin-top: 3rem; gap: 2rem; text-align: center; }
-.sign-row .sign { flex: 1; font-size: .85rem; }
+.sign-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 2.5rem; gap: 2rem; text-align: center; align-items: start; }
+.sign-row .sign { font-size: .85rem; line-height: 1.45; }
 .sign-row .space { height: 60px; }
 
 /* ========== Modal & Buku Panduan ========== */
@@ -823,6 +852,14 @@ img, canvas, table, pre { max-width: 100%; }
   /* tabel di luar .table-wrap (mis. profil) tetap membungkus, tak meluber */
   .card > table { min-width: 0; }
   .card > table th, .card > table td { white-space: normal; }
+  /* tabel dalam artikel Ruang Materi: bungkus teks sel rapi + batas lebar proporsional */
+  #materiReader .table-wrap table { min-width: 460px; }
+  #materiReader .table-wrap td { white-space: normal; }
+  #materiReader .table-wrap th { white-space: nowrap; }
+}
+@media (max-width: 640px) {
+  #materiReader table { font-size: .8rem; }
+  #materiReader thead th, #materiReader td { padding: .52rem .65rem; }
 }
 
 /* Stat & kartu angka: hindari angka melimpah */
@@ -860,9 +897,11 @@ img, canvas, table, pre { max-width: 100%; }
   .gs-hero form { width: 100%; }
 }
 
-/* Laporan (print & layar HP): tanda tangan menumpuk */
+/* Laporan di layar HP: tanda tangan tetap 2 kolom sejajar kiri-kanan */
 @media (max-width: 640px) {
-  .sign-row { flex-direction: column; gap: 1.5rem; }
+  .sign-row { margin-top: 2rem; gap: .75rem; }
+  .sign-row .sign { font-size: .76rem; }
+  .sign-row .space { height: 48px; }
 }
 
 /* Tombol file aksi di header laporan/branding menumpuk, tombol aksi tabel tetap 1 baris */
