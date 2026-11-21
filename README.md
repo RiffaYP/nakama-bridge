@@ -19,7 +19,7 @@ nakama-bridge/
 ├── includes/
 │   ├── .htaccess                # Deny akses langsung ke folder includes
 │   ├── auth.php                 # Sesi, otorisasi, CSRF, log aktivitas
-│   ├── layout.php               # Kerangka sidebar, topbar, mobile drawer
+│   ├── layout.php               # Kerangka sidebar, topbar, mobile drawer, toast, pagination, format tanggal
 │   ├── assessment_data.php      # 16 butir instrumen, 4 indikator, scoring
 │   ├── materials_data.php       # Master data 5 materi inti
 │   ├── panduan_modal.php        # Modal Buku Pedoman Operasional Guru BK
@@ -27,8 +27,8 @@ nakama-bridge/
 │   ├── sheets_view.php          # Komponen bersama Google Sheets & CSV
 │   └── multiplatform_view.php   # Komponen bersama panduan Multi-OS
 ├── assets/
-│   ├── css/style.css            # Desain tema hijau tua & Plus Jakarta Sans
-│   ├── js/app.js                # Toggle sandi ikon mata, validasi form inline ID, studi kasus, radar, modal
+│   ├── css/style.css            # Desain tema hijau tua & Plus Jakarta Sans (responsif mobile/iOS)
+│   ├── js/app.js                # Toggle sandi ikon mata, validasi inline ID, modal fetch, popup OAuth, toast, radar
 │   └── icon.svg                 # Ikon resmi PWA
 ├── siswa/                       # 9 modul Peserta Didik
 ├── guru/                        # 8 modul Guru BK
@@ -66,6 +66,7 @@ nakama-bridge/
    - Isi `DB_NAME`, `DB_USER`, dan `DB_PASS` sesuai kredensial hosting.
 7. Buka alamat domain Anda di peramban, aplikasi siap digunakan.
 8. **Setelah import, hapus berkas `database.sql` dan `seed.sql` dari `htdocs/`** (sudah diblokir `.htaccess`, tapi lebih aman dihapus) dan **ganti semua sandi akun demo**.
+9. *(Opsional, untuk mengaktifkan ekspor langsung ke Google Sheets)*: aktifkan Free SSL (`https://`) di InfinityFree, daftarkan `https://domain-anda/google_callback.php` di **Authorized redirect URIs** Google Cloud Console (aktifkan **Google Sheets API** dan ubah status OAuth ke **Publish App** bila ingin dipakai umum), lalu salin `config/google.example.php` menjadi `config/google.php` dan isi `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET`.
 
 > **Catatan keamanan hosting:**
 > - `.htaccess` di root menolak unduhan `*.sql`, `*.md`, `*.env`, `*.log` dan mematikan directory listing. File `config/.htaccess` & `includes/.htaccess` memblokir akses langsung ke kode internal (hanya jalan di Apache; InfinityFree mendukung).
@@ -106,14 +107,14 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
 
 ### 2. Guru Pembimbing (Guru BK)
 - **Dasbor Agregat BK:** kartu identitas konselor ber-NIP dan nama sekolah (peringatan identitas & tombol ubah profil khusus peran Guru BK), 4 metrik agregat, diagram batang persentase 4 indikator sekolah (warna adaptif sesuai level), dan klasifikasi distribusi kebutuhan siswa.
-- **Respon & Data Siswa:** tabel rekapitulasi asesmen siswa dan pengisian formulir catatan tindak lanjut bimbingan.
-- **Jadwal Konseling:** penerimaan, verifikasi, penjadwalan tanggal/jam, serta catatan konselor privat untuk permohonan konseling siswa.
+- **Respon & Data Siswa:** tabel rekapitulasi asesmen siswa dengan pagination 10 data/halaman, format tanggal Indonesia, pratinjau catatan terpotong rapi, dan **modal pemeriksaan tanpa reload (`fetch`)** yang menampilkan Ringkasan 4 Indikator, lipatan Rincian Jawaban 16 Butir Siswa, serta form catatan tindak lanjut (otomatis mengubah status layanan dari `Belum Diperiksa` menjadi `Sudah Diperiksa` saat catatan disimpan).
+- **Jadwal Konseling:** daftar permohonan konseling dengan pagination 10 data/halaman dan **modal kelola tanpa reload (`fetch`)** untuk verifikasi, penjadwalan tanggal/jam, serta catatan konselor privat.
 - **Ruang Materi:** manajemen materi sekolah (tambah materi baru dan hapus materi buatan sekolah).
 - **Cetak Laporan Resmi:** pratinjau dokumen resmi berkop instansi dengan tanda tangan Kepala Sekolah & Guru BK yang siap cetak / PDF.
-- **Google Sheets:** ekspor langsung ke Google Sheets lewat Google OAuth 2.0 (`drive.file`, cukup isi `config/google.php`, bisa dites di `localhost` maupun hosting) serta pengunduhan berkas rekapitulasi CSV (pemisah titik koma `sep=;` langsung rapi dibuka di Excel regional Indonesia maupun diimpor ke Google Sheets).
+- **Google Sheets:** ekspor langsung ke Google Sheets lewat Google OAuth 2.0 dalam jendela popup terpusat (`drive.file`, cukup isi `config/google.php`, dilengkapi info akun terhubung & tombol *Buka Spreadsheet Terakhir*) serta pengunduhan berkas rekapitulasi CSV (pemisah titik koma `sep=;` langsung rapi dibuka di Excel regional Indonesia maupun diimpor ke Google Sheets).
 - **Setup Multi-OS:** panduan akses lintas perangkat.
-- **Profil Guru BK:** pengaturan gelar, nama, NIP, unit pelayanan, dan ganti sandi.
-- **Buku Pedoman Operasional Guru BK:** modal panduan resmi 5 bagian (Landasan Filosofis, Interpretasi Skor 16 Butir, Alur 4 Layanan BK, Asas Kerahasiaan ABKIN, dan SOP Tindak Lanjut).
+- **Profil Guru BK:** menu khusus di sidebar Guru BK untuk pengaturan gelar, nama, NIP, unit pelayanan, email, dan ganti sandi.
+- **Buku Pedoman Operasional Guru BK:** modal panduan resmi 5 bagian dengan dimensi tinggi tetap/konsisten (Landasan Filosofis, Interpretasi Skor 16 Butir, Alur 4 Layanan BK, Asas Kerahasiaan ABKIN, dan SOP Tindak Lanjut).
 
 ### 3. Admin Sekolah & Super Admin
 - **Manajemen Pengguna:** pembuatan akun siswa/guru/admin dengan penetapan role, kelas, dan status aktif/nonaktif.
@@ -138,9 +139,10 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
 - `.htaccess` memblokir `.sql/.md/.env/.log`, directory listing, dan akses langsung ke `config/` + `includes/`.
 
 ## Tampilan & Responsivitas Mobile / iOS
-- Desain antarmuka menggunakan palet hijau tua dan emas khas Nakama Bridge dengan tata letak terpusat yang proporsional (anti-*AI slop*).
-- Tipografi menggunakan font resmi **Plus Jakarta Sans** via Google Fonts.
+- Desain antarmuka menggunakan palet hijau tua dan emas khas Nakama Bridge dengan tata letak terpusat yang proporsional (anti-*AI slop*), label status teks semantik bersih tanpa kotak/pill/titik, header tabel Sentence Case, serta `scrollbar-gutter: stable` agar tampilan tidak bergeser.
+- Notifikasi aksi menggunakan **floating toast** di pojok kanan bawah dengan tombol tutup `×` dan auto-dismiss halus (4,5 detik, jeda otomatis saat hover) tanpa menggeser konten halaman.
+- Tipografi menggunakan font resmi **Plus Jakarta Sans** via Google Fonts secara konsisten di seluruh antarmuka (termasuk tabel data & kode pengguna `tabular-nums`).
 - Ikon antarmuka menggunakan vektor SVG monokrom (*stroke-based*) yang konsisten.
-- Desain sepenuhnya responsif teruji pada lebar mobile (390px iPhone) dan tablet (768px iPad) dengan nol *horizontal overflow*.
-- Sidebar bertransformasi menjadi *drawer* geser pada layar ponsel dengan navigasi horizontal cepat.
+- Desain sepenuhnya responsif pada lebar mobile (390px iPhone) dan tablet (768px iPad) dengan nol *horizontal overflow*, modal layar penuh (`100dvh`), serta tap target sentuh minimal 40px.
+- Sidebar bertransformasi menjadi *drawer* geser yang mulus pada layar ponsel dengan tombol morphing `☰` ↔ `×` di topbar, backdrop gelap, serta animasi tutup halus saat berpindah menu (tanpa bar navigasi duplikat).
 - Mendukung fitur *Progressive Web App* (PWA) lengkap dengan `manifest.json`, ikon aplikasi, serta penanganan area aman (*safe area insets*) perangkat iOS.
