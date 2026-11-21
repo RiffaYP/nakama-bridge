@@ -101,7 +101,7 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
   - *Komitmen Siswa*: pencatatan daftar komitmen mingguan siswa tersimpan ke database.
 - **Kartu Dukungan Teman:** kirim kartu anonim antarteman (kategori motivasi/semangat/apresiasi/empati) dan dinding dukungan dengan tombol reaksi berikon SVG (Suka, Peluk, Apresiasi).
 - **Konseling Privat:** pengajuan konseling privat dengan pilihan urgensi dan waktu, disertai pemantauan status jadwal.
-- **Ruang Materi:** pustaka materi berfilter kategori (Semua, Dasar & Konsep, Keterampilan Pertemanan, Perspektif Islam, Etika & Privasi, Materi Sekolah) dengan pencarian topik dan master-detail.
+- **Ruang Materi:** pustaka materi berfilter kategori (Semua, Dasar & Konsep, Keterampilan Pertemanan, Perspektif Islam, Etika & Privasi, Materi Sekolah) dengan pencarian topik dan master-detail (perpindahan modul/kategori tanpa reload via `fetch`, mempertahankan materi aktif dan posisi baca).
 - **Panduan Perangkat:** panduan instalasi PWA di Android, iOS, dan Windows.
 - **Profil Akun:** informasi identitas terkode, pengubahan profil nama/email, serta penggantian kata sandi akun.
 
