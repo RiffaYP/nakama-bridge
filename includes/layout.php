@@ -74,6 +74,47 @@ function empty_row(int $colspan, string $msg): string
     return '<tr><td colspan="' . $colspan . '" class="empty-cell">' . e($msg) . '</td></tr>';
 }
 
+// Navigasi halaman tabel (pagination 1 / N) yang ringkas & konsisten.
+function render_pager(int $page, int $totalPages, int $totalRows, int $perPage, string $baseHref): void
+{
+    if ($totalRows <= 0) return;
+    $from = ($page - 1) * $perPage + 1;
+    $to   = min($totalRows, $page * $perPage);
+    $sep  = str_contains($baseHref, '?') ? '&' : '?';
+    $prevHref = $baseHref . ($page - 1 > 1 ? $sep . 'page=' . ($page - 1) : '');
+    $nextHref = $baseHref . $sep . 'page=' . ($page + 1);
+    ?>
+    <div class="pager" aria-label="Navigasi halaman data">
+        <span class="pager-info">Menampilkan <?= $from ?>-<?= $to ?> dari <?= $totalRows ?> data</span>
+        <div class="pager-controls">
+            <?php if ($page > 1): ?>
+                <a class="pager-btn" href="<?= e($prevHref) ?>" aria-label="Halaman sebelumnya">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                    <span>Sebelumnya</span>
+                </a>
+            <?php else: ?>
+                <span class="pager-btn disabled" aria-disabled="true">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                    <span>Sebelumnya</span>
+                </span>
+            <?php endif; ?>
+            <span class="pager-num"><?= $page ?> / <?= $totalPages ?></span>
+            <?php if ($page < $totalPages): ?>
+                <a class="pager-btn" href="<?= e($nextHref) ?>" aria-label="Halaman berikutnya">
+                    <span>Berikutnya</span>
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </a>
+            <?php else: ?>
+                <span class="pager-btn disabled" aria-disabled="true">
+                    <span>Berikutnya</span>
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </span>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php
+}
+
 function layout_head(string $active, array $user, string $title): void
 {
     $items = nav_items($user['role']);
@@ -158,7 +199,12 @@ function layout_head(string $active, array $user, string $title): void
 
         <main class="content">
             <?php if ($flash): ?>
-                <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['msg']) ?></div>
+                <div class="alert alert-<?= e($flash['type']) ?> alert-dismissible" role="status">
+                    <span><?= e($flash['msg']) ?></span>
+                    <button type="button" class="alert-close" aria-label="Tutup pemberitahuan">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
             <?php endif; ?>
     <?php
 }
