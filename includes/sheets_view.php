@@ -144,14 +144,14 @@ layout_head($navId, $user, 'Google Sheets');
             <tbody>
             <?php foreach ($rows as $r): ?>
                 <tr>
-                    <td><?= e($r['kode']) ?></td>
+                    <td class="cell-nowrap"><?= e($r['kode']) ?></td>
                     <td><?= e($r['nama']) ?></td>
-                    <td><?= e($r['kelas'] ?? '-') ?></td>
-                    <td><?= (int) $r['total_score'] ?></td>
-                    <td><?= e((string) $r['average_score']) ?></td>
-                    <td><?= e($r['overall_level']) ?></td>
+                    <td class="cell-nowrap"><?= e($r['kelas'] ?? '-') ?></td>
+                    <td class="cell-nowrap"><?= (int) $r['total_score'] ?></td>
+                    <td class="cell-nowrap"><?= e((string) $r['average_score']) ?></td>
+                    <td><span class="badge <?= $r['overall_level'] === 'Tinggi' ? 'badge-high' : ($r['overall_level'] === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($r['overall_level']) ?></span></td>
                     <td><?= e($r['status_layanan']) ?></td>
-                    <td><?= e($r['dibuat']) ?></td>
+                    <td><?= format_datetime_cell($r['dibuat']) ?></td>
                 </tr>
             <?php endforeach; ?>
             <?php if (!$rows): ?><tr><td colspan="8" style="text-align:center;color:var(--teks-soft)">Belum ada data asesmen.</td></tr><?php endif; ?>

@@ -54,7 +54,7 @@ layout_head('admin-data', $user, 'Pengelolaan Data Layanan');
         <div class="table-wrap"><table>
             <thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Rata</th><th>Level</th><th>Status</th></tr></thead>
             <tbody><?php foreach ($asesmen as $r): ?>
-                <tr><td><?= e($r['dibuat']) ?></td><td><?= e($r['nama']) ?></td><td><?= e($r['kelas'] ?? '-') ?></td><td><?= e((string) $r['average_score']) ?></td><td><?= e($r['overall_level']) ?></td><td><?= e($r['status_layanan']) ?></td></tr>
+                <tr><td><?= format_datetime_cell($r['dibuat']) ?></td><td><div class="cell-main"><?= e($r['nama']) ?></div><div class="cell-sub cell-nowrap"><?= e($r['kode']) ?></div></td><td class="cell-nowrap"><?= e($r['kelas'] ?? '-') ?></td><td class="cell-nowrap"><?= e((string) $r['average_score']) ?></td><td><span class="badge <?= $r['overall_level'] === 'Tinggi' ? 'badge-high' : ($r['overall_level'] === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($r['overall_level']) ?></span></td><td><?= e($r['status_layanan']) ?></td></tr>
             <?php endforeach; ?><?php if (!$asesmen) echo empty_row(6, "Belum ada data asesmen."); ?></tbody>
         </table></div>
 
@@ -62,7 +62,7 @@ layout_head('admin-data', $user, 'Pengelolaan Data Layanan');
         <div class="table-wrap"><table>
             <thead><tr><th>Tanggal</th><th>Siswa</th><th>Topik</th><th>Status</th><th>Jadwal</th></tr></thead>
             <tbody><?php foreach ($konseling as $r): ?>
-                <tr><td><?= e($r['dibuat']) ?></td><td><?= e($r['nama']) ?></td><td><?= e($r['topik']) ?></td><td><?= e($r['status']) ?></td><td><?= e(trim(($r['jadwal_tanggal'] ?? '') . ' ' . ($r['jadwal_jam'] ?? ''))) ?: '-' ?></td></tr>
+                <tr><td><?= format_datetime_cell($r['dibuat']) ?></td><td><div class="cell-main"><?= e($r['nama']) ?></div><div class="cell-sub cell-nowrap"><?= e($r['kode']) ?></div></td><td><?= e($r['topik']) ?></td><td><span class="badge <?= $r['status'] === 'Selesai' ? 'badge-low' : ($r['status'] === 'Ditolak' ? 'badge-high' : 'badge-info') ?>"><?= e($r['status']) ?></span></td><td class="cell-nowrap"><?= e(trim(($r['jadwal_tanggal'] ?? '') . ' ' . ($r['jadwal_jam'] ?? ''))) ?: '-' ?></td></tr>
             <?php endforeach; ?><?php if (!$konseling) echo empty_row(5, "Belum ada data konseling."); ?></tbody>
         </table></div>
 
@@ -87,7 +87,7 @@ layout_head('admin-data', $user, 'Pengelolaan Data Layanan');
         <div class="table-wrap"><table>
             <thead><tr><th>Waktu</th><th>User</th><th>Aksi</th><th>Detail</th><th>IP</th></tr></thead>
             <tbody><?php foreach ($log as $r): ?>
-                <tr><td><?= e($r['created_at']) ?></td><td><?= e($r['nama'] ?? '-') ?></td><td><?= e($r['action']) ?></td><td><?= e($r['detail']) ?></td><td><?= e($r['ip']) ?></td></tr>
+                <tr><td><?= format_datetime_cell($r['created_at']) ?></td><td><?= e($r['nama'] ?? '-') ?></td><td><?= e($r['action']) ?></td><td><?= e($r['detail']) ?></td><td class="cell-nowrap"><?= e($r['ip']) ?></td></tr>
             <?php endforeach; ?><?php if (!$log) echo empty_row(5, "Belum ada aktivitas."); ?></tbody>
         </table></div>
     <?php endif; ?>
