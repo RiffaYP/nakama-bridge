@@ -201,8 +201,8 @@ layout_head('modul', $user, 'Modul Pertemanan');
     <p style="font-size:.88rem;color:var(--teks-soft)">Pertemanan yang sehat dibangun di atas penghargaan terhadap batasan diri dan dukungan timbal balik yang konstruktif.</p>
 </div>
 <div class="grid grid-2">
-    <div class="card" style="border-color:#a7f3d0;margin:0">
-        <h3 style="color:#065f46">Indikator Pertemanan Sehat</h3>
+    <div class="card" style="border-left:3px solid #185742;margin:0">
+        <h3 style="margin-top:0;color:#14532d">Indikator Pertemanan Sehat</h3>
         <ul class="relasi-list">
             <li><strong>Menghargai Batasan Pribadi:</strong> Menghormati keputusan ketika Anda berhalangan hadir karena kewajiban belajar atau keluarga.</li>
             <li><strong>Mendukung Pencapaian:</strong> Memberikan apresiasi secara tulus terhadap prestasi teman tanpa rasa iri.</li>
@@ -210,8 +210,8 @@ layout_head('modul', $user, 'Modul Pertemanan');
             <li><strong>Menerima Perbedaan:</strong> Tidak memaksa anggota kelompok untuk menyeragamkan gaya atau pilihan hidup.</li>
         </ul>
     </div>
-    <div class="card" style="border-color:#fca5a5;margin:0">
-        <h3 style="color:var(--merah)">Indikator Tekanan Sebaya Negatif</h3>
+    <div class="card" style="border-left:3px solid #b91c1c;margin:0">
+        <h3 style="margin-top:0;color:#991b1b">Indikator Tekanan Sebaya Negatif</h3>
         <ul class="relasi-list">
             <li><strong>Pengucilan Sepihak:</strong> Mendiamkan atau mengeluarkan individu dari pergaulan saat memiliki pendapat berbeda.</li>
             <li><strong>Merendahkan atas Nama Candaan:</strong> Melontarkan ejekan di depan umum dan menyalahkan penerima jika merasa tersinggung.</li>
