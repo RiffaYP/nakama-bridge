@@ -32,33 +32,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $perPage = 10;
 $page    = max(1, (int) ($_GET['page'] ?? 1));
-[$scopeSql, $scopeParams] = school_scope($user, 'c');
-
-$cntSt = db()->prepare("SELECT COUNT(*) FROM counseling c WHERE $scopeSql");
-$cntSt->execute($scopeParams);
-$totalRows  = (int) $cntSt->fetchColumn();
-$totalPages = max(1, (int) ceil($totalRows / $perPage));
-$page       = min($page, $totalPages);
-$offset     = ($page - 1) * $perPage;
-
-$stmt = db()->prepare(
-    "SELECT c.*, u.nama, u.kode, cl.nama AS kelas
-     FROM counseling c JOIN users u ON u.id = c.user_id
-     LEFT JOIN classes cl ON cl.id = u.class_id
-     WHERE $scopeSql
-     ORDER BY FIELD(c.status,'Menunggu Verifikasi','Disetujui & Terjadwal','Sedang Berlangsung','Selesai','Ditolak'), c.dibuat DESC
-     LIMIT :lim OFFSET :off"
-);
-foreach ($scopeParams as $k => $v) {
-    $stmt->bindValue($k, $v);
-}
-$stmt->bindValue(':lim', $perPage, PDO::PARAM_INT);
-$stmt->bindValue(':off', $offset, PDO::PARAM_INT);
-$stmt->execute();
-$rows = $stmt->fetchAll();
-
-$editId   = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
-$closeUrl = 'konseling.php' . ($page > 1 ? '?page=' . $page : '');
+$editId  = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
+$isModalPartial = (($_GET['partial'] ?? '') === 'modal');
 
 $rec = null;
 if ($editId > 0) {
@@ -74,35 +49,11 @@ if ($editId > 0) {
     $rec = $ed->fetch() ?: null;
 }
 
-layout_head('guru-konseling', $user, 'Jadwal Konseling');
-?>
-<div class="card">
-    <h2>Permohonan Konseling</h2>
-    <div class="table-wrap">
-        <table>
-            <thead><tr><th>Tanggal</th><th>Siswa</th><th>Topik</th><th>Urgensi</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-            <?php foreach ($rows as $r):
-                $isActive = $rec && (int) $rec['id'] === (int) $r['id'];
-                $editHref = 'konseling.php?' . http_build_query($page > 1 ? ['page' => $page, 'edit' => (int) $r['id']] : ['edit' => (int) $r['id']]);
-            ?>
-                <tr class="<?= $isActive ? 'row-active' : '' ?>">
-                    <td><?= e($r['dibuat']) ?></td>
-                    <td><?= e($r['nama']) ?> <small style="color:var(--teks-soft)">(<?= e($r['kelas'] ?? '-') ?>)</small></td>
-                    <td><?= e($r['topik']) ?></td>
-                    <td><span class="badge <?= str_contains($r['urgensi'], 'Mendesak') ? 'badge-high' : 'badge-muted' ?>"><?= e($r['urgensi']) ?></span></td>
-                    <td><span class="badge <?= $r['status'] === 'Selesai' ? 'badge-low' : ($r['status'] === 'Ditolak' ? 'badge-high' : 'badge-info') ?>"><?= e($r['status']) ?></span></td>
-                    <td class="table-action"><a class="btn <?= $isActive ? '' : 'btn-ghost' ?> btn-sm" href="<?= e($editHref) ?>">Kelola</a></td>
-                </tr>
-            <?php endforeach; ?>
-            <?php if (!$rows) echo empty_row(6, "Belum ada permohonan konseling."); ?>
-            </tbody>
-        </table>
-    </div>
-    <?php render_pager($page, $totalPages, $totalRows, $perPage, 'konseling.php'); ?>
-</div>
+$closeUrl = 'konseling.php' . ($page > 1 ? '?page=' . $page : '');
 
-<?php if ($rec): ?>
+$renderKonselingModal = static function () use ($rec, &$closeUrl, $STATUSES, &$page): void {
+    if (!$rec) return;
+    ?>
 <div class="modal open" id="konselingModal" data-close-url="<?= e($closeUrl) ?>" role="dialog" aria-modal="true" aria-labelledby="konselingModalTitle">
     <div class="modal-panel modal-panel-form modal-panel-md">
         <div class="modal-head-clean">
@@ -165,5 +116,72 @@ layout_head('guru-konseling', $user, 'Jadwal Konseling');
         </div>
     </div>
 </div>
-<?php endif; ?>
+    <?php
+};
+
+if ($isModalPartial) {
+    if (!$rec) {
+        http_response_code(404);
+        exit;
+    }
+    header('Content-Type: text/html; charset=UTF-8');
+    $renderKonselingModal();
+    exit;
+}
+
+[$scopeSql, $scopeParams] = school_scope($user, 'c');
+
+$cntSt = db()->prepare("SELECT COUNT(*) FROM counseling c WHERE $scopeSql");
+$cntSt->execute($scopeParams);
+$totalRows  = (int) $cntSt->fetchColumn();
+$totalPages = max(1, (int) ceil($totalRows / $perPage));
+$page       = min($page, $totalPages);
+$offset     = ($page - 1) * $perPage;
+$closeUrl   = 'konseling.php' . ($page > 1 ? '?page=' . $page : '');
+
+$stmt = db()->prepare(
+    "SELECT c.*, u.nama, u.kode, cl.nama AS kelas
+     FROM counseling c JOIN users u ON u.id = c.user_id
+     LEFT JOIN classes cl ON cl.id = u.class_id
+     WHERE $scopeSql
+     ORDER BY FIELD(c.status,'Menunggu Verifikasi','Disetujui & Terjadwal','Sedang Berlangsung','Selesai','Ditolak'), c.dibuat DESC
+     LIMIT :lim OFFSET :off"
+);
+foreach ($scopeParams as $k => $v) {
+    $stmt->bindValue($k, $v);
+}
+$stmt->bindValue(':lim', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':off', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$rows = $stmt->fetchAll();
+
+layout_head('guru-konseling', $user, 'Jadwal Konseling');
+?>
+<div class="card">
+    <h2>Permohonan Konseling</h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Tanggal</th><th>Siswa</th><th>Topik</th><th>Urgensi</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($rows as $r):
+                $isActive = $rec && (int) $rec['id'] === (int) $r['id'];
+                $editHref = 'konseling.php?' . http_build_query($page > 1 ? ['page' => $page, 'edit' => (int) $r['id']] : ['edit' => (int) $r['id']]);
+            ?>
+                <tr class="<?= $isActive ? 'row-active' : '' ?>">
+                    <td><?= e($r['dibuat']) ?></td>
+                    <td><?= e($r['nama']) ?> <small style="color:var(--teks-soft)">(<?= e($r['kelas'] ?? '-') ?>)</small></td>
+                    <td><?= e($r['topik']) ?></td>
+                    <td><span class="badge <?= str_contains($r['urgensi'], 'Mendesak') ? 'badge-high' : 'badge-muted' ?>"><?= e($r['urgensi']) ?></span></td>
+                    <td><span class="badge <?= $r['status'] === 'Selesai' ? 'badge-low' : ($r['status'] === 'Ditolak' ? 'badge-high' : 'badge-info') ?>"><?= e($r['status']) ?></span></td>
+                    <td class="table-action"><a class="btn <?= $isActive ? '' : 'btn-ghost' ?> btn-sm" href="<?= e($editHref) ?>" data-open-modal="konselingModal">Kelola</a></td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$rows) echo empty_row(6, "Belum ada permohonan konseling."); ?>
+            </tbody>
+        </table>
+    </div>
+    <?php render_pager($page, $totalPages, $totalRows, $perPage, 'konseling.php'); ?>
+</div>
+
+<?php $renderKonselingModal(); ?>
 <?php layout_foot(); ?>
