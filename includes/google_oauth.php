@@ -195,9 +195,9 @@ function google_create_spreadsheet(string $accessToken, string $title, array $ro
             (string) ($r['kode'] ?? ''),
             (string) ($r['nama'] ?? ''),
             (string) ($r['kelas'] ?? '-'),
-            (int) ($r['total_score'] ?? 0),
-            (string) ($r['average_score'] ?? '0'),
-            (string) ($r['overall_level'] ?? ''),
+            (int) ($r['skor_total'] ?? $r['total_score'] ?? 0),
+            (string) ($r['skor_rata'] ?? $r['average_score'] ?? '0'),
+            (string) ($r['level_keseluruhan'] ?? $r['overall_level'] ?? ''),
             (string) ($r['status_layanan'] ?? ''),
             (string) ($r['dibuat'] ?? ''),
         ];

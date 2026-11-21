@@ -12,7 +12,7 @@ if (isset($_GET['csv'])) {
     $sep = ';';
     fputcsv($out, ['ID', 'Nama', 'Kelas', 'Skor Total', 'Rata-rata', 'Level', 'Status Layanan', 'Tanggal'], $sep, '"', '');
     foreach ($rows as $r) {
-        fputcsv($out, [$r['kode'], $r['nama'], $r['kelas'] ?? '-', $r['total_score'], $r['average_score'], $r['overall_level'], $r['status_layanan'], $r['dibuat']], $sep, '"', '');
+        fputcsv($out, [$r['kode'], $r['nama'], $r['kelas'] ?? '-', $r['skor_total'] ?? $r['total_score'], $r['skor_rata'] ?? $r['average_score'], $r['level_keseluruhan'] ?? $r['overall_level'], $r['status_layanan'], $r['dibuat']], $sep, '"', '');
     }
     fclose($out);
     log_activity('export_csv');
@@ -147,9 +147,10 @@ layout_head($navId, $user, 'Google Sheets');
                     <td class="cell-nowrap"><?= e($r['kode']) ?></td>
                     <td><?= e($r['nama']) ?></td>
                     <td class="cell-nowrap"><?= e($r['kelas'] ?? '-') ?></td>
-                    <td class="cell-nowrap"><?= (int) $r['total_score'] ?></td>
-                    <td class="cell-nowrap"><?= e((string) $r['average_score']) ?></td>
-                    <td><span class="badge <?= $r['overall_level'] === 'Tinggi' ? 'badge-high' : ($r['overall_level'] === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($r['overall_level']) ?></span></td>
+                    <td class="cell-nowrap"><?= (int) ($r['skor_total'] ?? $r['total_score']) ?></td>
+                    <td class="cell-nowrap"><?= e((string) ($r['skor_rata'] ?? $r['average_score'])) ?></td>
+                    <?php $lvl = $r['level_keseluruhan'] ?? $r['overall_level'] ?? ''; ?>
+                    <td><span class="badge <?= $lvl === 'Tinggi' ? 'badge-high' : ($lvl === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($lvl) ?></span></td>
                     <td><?= e($r['status_layanan']) ?></td>
                     <td><?= format_datetime_cell($r['dibuat']) ?></td>
                 </tr>

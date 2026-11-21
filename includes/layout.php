@@ -58,11 +58,11 @@ function role_label(string $role): string
 // Label kelas pengguna (untuk kartu identitas sidebar).
 function user_kelas_label(array $user): string
 {
-    if (empty($user['class_id'])) return '';
+    $cid = (int) ($user['id_kelas'] ?? $user['class_id'] ?? 0);
+    if ($cid <= 0) return '';
     static $cache = [];
-    $cid = (int) $user['class_id'];
     if (!array_key_exists($cid, $cache)) {
-        $st = db()->prepare('SELECT nama FROM classes WHERE id = ?');
+        $st = db()->prepare('SELECT nama FROM kelas WHERE id = ?');
         $st->execute([$cid]);
         $cache[$cid] = (string) ($st->fetchColumn() ?: '');
     }

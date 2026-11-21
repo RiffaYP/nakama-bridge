@@ -6,7 +6,7 @@ function load_indicators(): array
 {
     static $c = null;
     if ($c === null) {
-        $c = db()->query('SELECT * FROM indicators ORDER BY id')->fetchAll();
+        $c = db()->query('SELECT id, nama, nama_pendek, nama_pendek AS short_name, deskripsi FROM indikator ORDER BY id')->fetchAll();
     }
     return $c;
 }
@@ -15,7 +15,7 @@ function load_items(): array
 {
     static $c = null;
     if ($c === null) {
-        $c = db()->query('SELECT * FROM assessment_items ORDER BY id')->fetchAll();
+        $c = db()->query('SELECT id, id_indikator, id_indikator AS indicator_id, pernyataan, pernyataan AS statement, deskripsi_kategori, deskripsi_kategori AS category_desc FROM butir_asesmen ORDER BY id')->fetchAll();
     }
     return $c;
 }
