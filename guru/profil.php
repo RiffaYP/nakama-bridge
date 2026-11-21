@@ -53,7 +53,7 @@ $st = db()->prepare('SELECT u.*, s.nama AS sekolah FROM users u LEFT JOIN school
 $st->execute([$user['id']]);
 $me = $st->fetch();
 
-layout_head('guru-dashboard', $user, 'Profil Guru BK');
+layout_head('guru-profil', $user, 'Profil Guru BK');
 ?>
 <div class="grid grid-2">
     <div class="card">

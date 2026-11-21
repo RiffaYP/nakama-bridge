@@ -55,7 +55,7 @@ $st = db()->prepare(
 $st->execute([$user['id']]);
 $me = $st->fetch();
 
-layout_head('profil', $user, 'Profil');
+layout_head('profil', $user, 'Profil Akun');
 ?>
 <div class="grid grid-2">
     <div class="card">
