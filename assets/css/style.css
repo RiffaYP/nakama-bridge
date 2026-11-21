@@ -48,6 +48,8 @@
   .breath .ring.inhale, .breath .ring.exhale { transform: none; }
 }
 
+html { scrollbar-gutter: stable; }
+
 body {
   font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
   background: #F4F7F6;
@@ -300,7 +302,7 @@ h1, h2, h3, h4 { color: var(--hijau-800); line-height: 1.25; }
 .btn {
   display: inline-flex; align-items: center; gap: .45rem;
   background: var(--hijau-700); color: #fff;
-  border: none; border-radius: 11px;
+  border: 1px solid transparent; border-radius: 11px;
   padding: .7rem 1.25rem; font: inherit; font-weight: 700; font-size: .875rem;
   cursor: pointer; transition: .15s;
 }
@@ -373,6 +375,12 @@ tbody tr:hover td { background: var(--hijau-50); }
 .badge-muted  { color: var(--teks-soft); }
 
 tbody tr.row-active td { background: #eef6f1; }
+.note-preview {
+  display: block; max-width: 185px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.table-action { white-space: nowrap; text-align: right; }
+.table-action .btn { white-space: nowrap; justify-content: center; min-width: 108px; }
 .catatan-meta {
   display: flex; flex-wrap: wrap; gap: .45rem 1.25rem;
   margin: .2rem 0 1rem; padding: .7rem .9rem;
