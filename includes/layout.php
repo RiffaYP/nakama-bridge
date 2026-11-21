@@ -24,6 +24,7 @@ function nav_items(string $role): array
         ['guru-laporan', 'Cetak Laporan Resmi', 'guru/laporan.php'],
         ['guru-sheets', 'Google Sheets', 'guru/sheets.php'],
         ['guru-multiplatform', 'Setup Multi-OS', 'guru/multiplatform.php'],
+        ['guru-profil', 'Profil Guru BK', 'guru/profil.php'],
     ];
     $admin = [
         ['admin-dashboard', 'Manajemen Pengguna', 'admin/dashboard.php'],
@@ -193,11 +194,12 @@ function layout_head(string $active, array $user, string $title): void
             </div>
         </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
     <div class="main">
         <header class="topbar">
             <div class="crumb">
-                <button class="menu-toggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebar" onclick="toggleSidebar(this)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebar" onclick="toggleSidebar(this)"><span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span></button>
                 <span class="crumb-role"><?= e($roleLabel) ?></span>
                 <span class="crumb-sep">/</span>
                 <span class="crumb-page"><?= e($title) ?></span>
@@ -211,12 +213,6 @@ function layout_head(string $active, array $user, string $title): void
                 </form>
             </div>
         </header>
-
-        <nav class="mobile-nav" aria-label="Navigasi cepat mobile">
-            <?php foreach ($items as [$id, $label, $href]): ?>
-                <a href="<?= e(base_url($href)) ?>" class="mobile-link<?= $id === $active ? ' active' : '' ?>"><?= e($label) ?></a>
-            <?php endforeach; ?>
-        </nav>
 
         <main class="content">
             <?php if ($flash): ?>
