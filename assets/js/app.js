@@ -471,46 +471,123 @@
     });
   });
 
-  /* ---- Tutup notifikasi flash (.alert-dismissible) ---- */
-  document.querySelectorAll(".alert-dismissible .alert-close").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var box = btn.closest(".alert-dismissible");
-      if (!box) return;
-      box.style.opacity = "0";
-      setTimeout(function () { box.remove(); }, 150);
-    });
+  /* ---- Tutup notifikasi flash / floating toast (.alert-dismissible) ---- */
+  document.querySelectorAll(".alert-dismissible").forEach(function (box) {
+    var timer = null;
+    function closeToast() {
+      if (box.classList.contains("is-leaving")) return;
+      if (timer) { clearTimeout(timer); timer = null; }
+      box.classList.add("is-leaving");
+      setTimeout(function () { box.remove(); }, 180);
+    }
+    var btn = box.querySelector(".alert-close");
+    if (btn) btn.addEventListener("click", closeToast);
+
+    if (box.classList.contains("toast-flash")) {
+      var startTimer = function () {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(closeToast, 4500);
+      };
+      box.addEventListener("mouseenter", function () { if (timer) { clearTimeout(timer); timer = null; } });
+      box.addEventListener("mouseleave", startTimer);
+      box.addEventListener("focusin", function () { if (timer) { clearTimeout(timer); timer = null; } });
+      box.addEventListener("focusout", startTimer);
+      startTimer();
+    }
   });
 
-  /* ---- Modal form server-rendered (tutup instan tanpa reload via X / backdrop / Esc) ---- */
+  /* ---- Modal form (buka via fetch tanpa reload + tutup instan via X / backdrop / Esc) ---- */
   (function () {
-    var modal = document.querySelector(".modal.open[data-close-url]");
-    if (!modal) return;
-    document.body.style.overflow = "hidden";
+    var activeDismiss = null;
 
-    function dismiss(ev) {
-      if (ev) ev.preventDefault();
-      modal.classList.remove("open");
-      document.body.style.overflow = "";
+    function clearActiveRows() {
       document.querySelectorAll("tr.row-active").forEach(function (tr) {
         tr.classList.remove("row-active");
         tr.querySelectorAll(".table-action .btn").forEach(function (b) {
           b.classList.add("btn-ghost");
         });
       });
-      var cleanUrl = modal.getAttribute("data-close-url");
-      if (cleanUrl && window.history && window.history.replaceState) {
-        window.history.replaceState(null, "", cleanUrl);
-      }
     }
 
-    modal.querySelectorAll("[data-close-modal]").forEach(function (el) {
-      el.addEventListener("click", dismiss);
-    });
-    modal.addEventListener("click", function (ev) {
-      if (ev.target === modal) dismiss(ev);
-    });
+    function bindFormModal(modal) {
+      if (!modal) return;
+      document.body.style.overflow = "hidden";
+
+      function dismiss(ev) {
+        if (ev) ev.preventDefault();
+        modal.classList.remove("open");
+        document.body.style.overflow = "";
+        clearActiveRows();
+        var cleanUrl = modal.getAttribute("data-close-url");
+        if (cleanUrl && window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", cleanUrl);
+        }
+        activeDismiss = null;
+        if (modal.getAttribute("data-dynamic") === "1") {
+          modal.remove();
+        }
+      }
+
+      activeDismiss = dismiss;
+      modal.querySelectorAll("[data-close-modal]").forEach(function (el) {
+        el.addEventListener("click", dismiss);
+      });
+      modal.addEventListener("click", function (ev) {
+        if (ev.target === modal) dismiss(ev);
+      });
+    }
+
     document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && modal.classList.contains("open")) dismiss(ev);
+      if (ev.key === "Escape" && activeDismiss) activeDismiss(ev);
+    });
+
+    var initialModal = document.querySelector(".modal.open[data-close-url]");
+    if (initialModal) bindFormModal(initialModal);
+
+    document.querySelectorAll("a[data-open-modal]").forEach(function (link) {
+      link.addEventListener("click", function (ev) {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+        if (!window.fetch) return;
+        ev.preventDefault();
+
+        var href = link.getAttribute("href");
+        var modalId = link.getAttribute("data-open-modal");
+        var fetchUrl = href + (href.indexOf("?") >= 0 ? "&" : "?") + "partial=modal";
+        link.classList.add("is-loading");
+
+        fetch(fetchUrl, { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.text();
+          })
+          .then(function (html) {
+            var tmp = document.createElement("div");
+            tmp.innerHTML = html.trim();
+            var newModal = tmp.querySelector(".modal");
+            if (!newModal) { window.location.href = href; return; }
+
+            var old = document.getElementById(modalId);
+            if (old) old.remove();
+            clearActiveRows();
+
+            var tr = link.closest("tr");
+            if (tr) tr.classList.add("row-active");
+            link.classList.remove("btn-ghost");
+
+            newModal.setAttribute("data-dynamic", "1");
+            document.body.appendChild(newModal);
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, "", href);
+            }
+            bindFormModal(newModal);
+          })
+          .catch(function () {
+            window.location.href = href;
+          })
+          .finally(function () {
+            link.classList.remove("is-loading");
+          });
+      });
     });
   })();
 
