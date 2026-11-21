@@ -38,7 +38,7 @@ nakama-bridge/
 ├── logout.php                   # Penghancur sesi (POST + CSRF) & pencatat log
 ├── google_callback.php          # Endpoint callback OAuth 2.0 untuk Google Sheets
 ├── manifest.json                # Web App Manifest untuk instalasi PWA
-├── database.sql                 # Skema 15 tabel MySQL
+├── database.sql                 # Skema 16 tabel MySQL
 ├── seed.sql                     # Data awal & akun percontohan
 ├── SPEC.md                      # Spesifikasi teknis implementasi
 ├── REVIEW-BRIEF.md              # Catatan audit historis & progres perbaikan
@@ -99,7 +99,7 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
   - *Modul 3*: Indikator pertemanan sehat (green flags) vs tekanan sebaya negatif.
   - *Modul 4*: 4 langkah peran pendukung sebaya (*Upstander*) anti-perundungan.
   - *Komitmen Siswa*: pencatatan daftar komitmen mingguan siswa tersimpan ke database.
-- **Kartu Dukungan Teman:** kirim kartu anonim antarteman (kategori motivasi/semangat/apresiasi/empati) dan dinding dukungan dengan tombol reaksi berikon SVG (Suka, Peluk, Apresiasi).
+- **Kartu Dukungan Teman:** kirim kartu anonim antarteman (kategori motivasi/semangat/apresiasi/empati), hapus kartu buatan sendiri, dan dinding dukungan dengan tombol reaksi toggle berikon SVG (Suka, Peluk, Apresiasi; maksimal 1x per jenis per akun dan dapat dibatalkan tanpa reload).
 - **Konseling Privat:** pengajuan konseling privat dengan pilihan urgensi dan waktu, disertai pemantauan status jadwal.
 - **Ruang Materi:** pustaka materi berfilter kategori (Semua, Dasar & Konsep, Keterampilan Pertemanan, Perspektif Islam, Etika & Privasi, Materi Sekolah) dengan pencarian topik dan master-detail (perpindahan modul/kategori tanpa reload via `fetch`, mempertahankan materi aktif dan posisi baca).
 - **Panduan Perangkat:** panduan instalasi PWA di Android, iOS, dan Windows.

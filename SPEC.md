@@ -44,7 +44,7 @@ Admin/guru dibuat oleh Admin Sekolah / Super Admin.
   3. Modul 3: Indikator Relasi Sehat vs Tekanan Sebaya Negatif.
   4. Modul 4: Sikap Suportif Anti-Perundungan (4 langkah Upstander).
   - Modul komitmen siswa (CRUD checklist aktif/selesai tersimpan di DB).
-- **Kartu Dukungan Teman:** kirim kartu (kategori Semangat/Motivasi/Apresiasi/Empati, tema sage/gold), dinding dukungan bergaris aksen atas tipis dengan tombol reaksi berikon SVG (Suka, Peluk, Apresiasi).
+- **Kartu Dukungan Teman:** kirim kartu (kategori Semangat/Motivasi/Apresiasi/Empati, tema sage/gold), hapus kartu buatan sendiri (verifikasi kepemilikan server-side), dinding dukungan bergaris aksen atas tipis dengan tombol reaksi toggle berikon SVG (Suka, Peluk, Apresiasi) via `fetch()` tanpa reload (1x per jenis per akun melalui tabel `reaksi_kartu`, dapat mengaktifkan ketiganya bersamaan maupun membatalkan reaksi).
 - **Konseling Privat:** formulir pengajuan (topik, urgensi, tempat, waktu, keluhan), tabel riwayat permohonan status & catatan konselor.
 - **Ruang Materi:** hero pustaka, filter kategori (Semua, Dasar & Konsep, Keterampilan Pertemanan, Perspektif Islam, Etika & Privasi, Materi Sekolah), pencarian topik, master-detail (daftar kartu kiri sticky di desktop + pembaca konten kanan) dengan perpindahan modul/kategori tanpa reload (`fetch`) yang mempertahankan materi aktif saat berpindah kategori dan menjaga posisi baca, serta form catatan refleksi pribadi & penanda selesai (progress DB).
 - **Panduan Perangkat:** panduan pasang PWA di Android, iOS Safari, dan Windows.
@@ -167,7 +167,7 @@ nakama-bridge/
 ├── logout.php                   # Penghancur sesi (POST + CSRF) & pencatat log keluar
 ├── google_callback.php          # Endpoint callback OAuth 2.0 Google Sheets (validasi state anti-CSRF)
 ├── manifest.json                # Web App Manifest untuk instalasi PWA
-├── database.sql                 # Skema 15 tabel terstruktur (DDL)
+├── database.sql                 # Skema 16 tabel terstruktur (DDL)
 ├── seed.sql                     # Data awal indikator, 16 butir, materi, branding, & akun demo
 ├── SPEC.md                      # Spesifikasi teknis implementasi
 ├── REVIEW-BRIEF.md              # Catatan audit historis & status pembaruan
