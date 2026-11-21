@@ -315,6 +315,7 @@ h1, h2, h3, h4 { color: var(--hijau-800); line-height: 1.25; }
 .btn-danger:hover { background: #991b1b; }
 .btn-sm { padding: .35rem .75rem; font-size: .8rem; border-radius: 8px; }
 .btn-block { width: 100%; justify-content: center; }
+.btn.is-loading { opacity: .65; pointer-events: none; }
 
 /* ========== Form ========== */
 label { display: block; font-weight: 600; font-size: .85rem; margin: .8rem 0 .3rem; }
@@ -475,6 +476,26 @@ tbody tr.row-active td { background: #eef6f1; }
 }
 .alert-close:hover { opacity: 1; background: rgba(0, 0, 0, .06); }
 .alert-close svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.toast-flash {
+  position: fixed; bottom: 24px; right: 24px; z-index: 120;
+  width: max-content; max-width: min(400px, calc(100vw - 32px));
+  margin: 0; padding: .78rem .85rem .78rem 1rem;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(15, 36, 23, .14), 0 2px 6px rgba(15, 36, 23, .08);
+  animation: toastIn .18s ease-out;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.toast-flash.is-leaving { opacity: 0; transform: translateY(6px); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@supports (bottom: max(0px)) {
+  .toast-flash { bottom: max(24px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+  .toast-flash { bottom: max(16px, env(safe-area-inset-bottom)); right: 12px; left: 12px; width: auto; max-width: none; }
+}
 .alert-ok    { background: #f4faf6; color: #14532d; border: 1px solid #cce3d4; }
 .alert-error { background: #fef6f6; color: #b91c1c; border: 1px solid #f0c2c2; }
 .auth-error {
