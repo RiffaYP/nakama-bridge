@@ -20,9 +20,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($sender === '' || $target === '' || $msg === '') {
             flash('Lengkapi nama pengirim, penerima, dan pesan.', 'error');
         } else {
+            $sid = $user['id_sekolah'] ?? $user['school_id'];
             db()->prepare(
-                'INSERT INTO peer_cards (user_id, school_id, sender_name, target_name, message, category, color_theme) VALUES (?, ?, ?, ?, ?, ?, ?)'
-            )->execute([$user['id'], $user['school_id'], $sender, $target, $msg, $cat, $theme]);
+                'INSERT INTO kartu_teman (id_pengguna, id_sekolah, nama_pengirim, nama_penerima, pesan, kategori, tema_warna) VALUES (?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$user['id'], $sid, $sender, $target, $msg, $cat, $theme]);
             log_activity('peer_card_create');
             flash('Kartu dukungan terkirim.');
         }
@@ -31,17 +32,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'react') {
         $id  = (int) ($_POST['id'] ?? 0);
-        $col = ['likes' => 'likes_count', 'hugs' => 'hugs_count', 'claps' => 'claps_count'][$_POST['reaction'] ?? ''] ?? null;
+        $col = ['likes' => 'jumlah_suka', 'hugs' => 'jumlah_peluk', 'claps' => 'jumlah_tepuk'][$_POST['reaction'] ?? ''] ?? null;
         if ($id && $col) {
-            db()->prepare("UPDATE peer_cards SET {$col} = {$col} + 1 WHERE id = ? AND (school_id = ? OR school_id IS NULL)")
-                ->execute([$id, $user['school_id']]);
+            $sid = $user['id_sekolah'] ?? $user['school_id'];
+            db()->prepare("UPDATE kartu_teman SET {$col} = {$col} + 1 WHERE id = ? AND (id_sekolah = ? OR id_sekolah IS NULL)")
+                ->execute([$id, $sid]);
         }
         redirect('siswa/kartu.php');
     }
 }
 
-$cards = db()->prepare('SELECT * FROM peer_cards WHERE school_id = ? OR school_id IS NULL ORDER BY dibuat DESC LIMIT 60');
-$cards->execute([$user['school_id']]);
+$sid = $user['id_sekolah'] ?? $user['school_id'];
+$cards = db()->prepare('SELECT id, id_pengguna, id_sekolah, nama_pengirim, nama_pengirim AS sender_name, nama_penerima, nama_penerima AS target_name, pesan, pesan AS message, kategori, kategori AS category, tema_warna, tema_warna AS color_theme, jumlah_suka, jumlah_suka AS likes_count, jumlah_peluk, jumlah_peluk AS hugs_count, jumlah_tepuk, jumlah_tepuk AS claps_count, dibuat FROM kartu_teman WHERE id_sekolah = ? OR id_sekolah IS NULL ORDER BY dibuat DESC LIMIT 60');
+$cards->execute([$sid]);
 $cards = $cards->fetchAll();
 
 layout_head('kartu', $user, 'Kartu Dukungan Teman');

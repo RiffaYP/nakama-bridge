@@ -25,17 +25,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isset($topikOpt[$topik]) || !in_array($urg, $urgensiOpt, true) || $note === '') {
         flash('Lengkapi topik, urgensi, dan catatan keluhan.', 'error');
     } else {
+        $sid = $user['id_sekolah'] ?? $user['school_id'];
         db()->prepare(
-            "INSERT INTO counseling (user_id, school_id, topik, urgensi, tempat, waktu_diminati, catatan, status)
+            "INSERT INTO konseling (id_pengguna, id_sekolah, topik, urgensi, tempat, waktu_diminati, catatan, status)
              VALUES (?, ?, ?, ?, ?, ?, ?, 'Menunggu Verifikasi')"
-        )->execute([$user['id'], $user['school_id'], $topik, $urg, $tempat, $waktu, $note]);
+        )->execute([$user['id'], $sid, $topik, $urg, $tempat, $waktu, $note]);
         log_activity('counseling_request');
         flash('Permohonan konseling terkirim. Guru BK akan memverifikasi.');
     }
     redirect('siswa/konseling.php');
 }
 
-$rows = db()->prepare('SELECT * FROM counseling WHERE user_id = ? ORDER BY dibuat DESC');
+$rows = db()->prepare('SELECT * FROM konseling WHERE id_pengguna = ? ORDER BY dibuat DESC');
 $rows->execute([$user['id']]);
 $rows = $rows->fetchAll();
 

@@ -18,11 +18,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($pikiran === '' || $fakta === '' || $alt === '') {
             flash('Lengkapi ketiga kolom reframing.', 'error');
         } else {
+            $sid = $user['id_sekolah'] ?? $user['school_id'];
             db()->prepare(
-                "INSERT INTO progress (user_id, school_id, jenis, ref_id, selesai, catatan)
+                "INSERT INTO kemajuan (id_pengguna, id_sekolah, jenis, id_referensi, selesai, catatan)
                  VALUES (?, ?, 'modul', ?, 1, ?)
                  ON DUPLICATE KEY UPDATE catatan = VALUES(catatan), selesai = 1"
-            )->execute([$user['id'], $user['school_id'], 'cbt-' . time(), "Pikiran: $pikiran\nFakta: $fakta\nAlternatif: $alt"]);
+            )->execute([$user['id'], $sid, 'cbt-' . time(), "Pikiran: $pikiran\nFakta: $fakta\nAlternatif: $alt"]);
             flash('Kartu reframing disimpan.');
         }
         redirect('siswa/modul.php?tab=cbt');
@@ -31,8 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'komitmen') {
         $isi = trim($_POST['isi'] ?? '');
         if ($isi !== '') {
-            db()->prepare('INSERT INTO commitments (user_id, school_id, isi) VALUES (?, ?, ?)')
-                ->execute([$user['id'], $user['school_id'], $isi]);
+            $sid = $user['id_sekolah'] ?? $user['school_id'];
+            db()->prepare('INSERT INTO komitmen (id_pengguna, id_sekolah, isi) VALUES (?, ?, ?)')
+                ->execute([$user['id'], $sid, $isi]);
             log_activity('commitment_create');
             flash('Komitmen dicatat.');
         }
@@ -41,12 +43,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'komitmen_done') {
         $id = (int) ($_POST['id'] ?? 0);
-        db()->prepare("UPDATE commitments SET status='selesai' WHERE id=? AND user_id=?")->execute([$id, $user['id']]);
+        db()->prepare("UPDATE komitmen SET status='selesai' WHERE id=? AND id_pengguna=?")->execute([$id, $user['id']]);
         redirect('siswa/modul.php?tab=asertif');
     }
 }
 
-$commitments = db()->prepare('SELECT * FROM commitments WHERE user_id = ? ORDER BY dibuat DESC');
+$commitments = db()->prepare('SELECT * FROM komitmen WHERE id_pengguna = ? ORDER BY dibuat DESC');
 $commitments->execute([$user['id']]);
 $commitments = $commitments->fetchAll();
 

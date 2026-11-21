@@ -31,21 +31,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = db();
         $pdo->beginTransaction();
         try {
+            $sid = $user['id_sekolah'] ?? $user['school_id'];
             $ins = $pdo->prepare(
-                'INSERT INTO assessments (user_id, school_id, total_score, average_score, overall_level, status_layanan)
+                'INSERT INTO asesmen (id_pengguna, id_sekolah, skor_total, skor_rata, level_keseluruhan, status_layanan)
                  VALUES (?, ?, ?, ?, ?, ?)'
             );
-            $ins->execute([$user['id'], $user['school_id'], $res['total'], $res['average'], $res['overall_level'], $res['status_layanan']]);
+            $ins->execute([$user['id'], $sid, $res['total'], $res['average'], $res['overall_level'], $res['status_layanan']]);
             $aid = (int) $pdo->lastInsertId();
-            $insA = $pdo->prepare('INSERT INTO assessment_answers (assessment_id, item_id, skor) VALUES (?, ?, ?)');
+            $insA = $pdo->prepare('INSERT INTO jawaban_asesmen (id_asesmen, id_butir, skor) VALUES (?, ?, ?)');
             foreach ($answers as $iid => $skor) {
                 $insA->execute([$aid, $iid, $skor]);
             }
             $pdo->prepare(
-                "INSERT INTO progress (user_id, school_id, jenis, ref_id, selesai)
+                "INSERT INTO kemajuan (id_pengguna, id_sekolah, jenis, id_referensi, selesai)
                  VALUES (?, ?, 'asesmen', ?, 1)
                  ON DUPLICATE KEY UPDATE selesai = 1, dibuat = NOW()"
-            )->execute([$user['id'], $user['school_id'], (string) $aid]);
+            )->execute([$user['id'], $sid, (string) $aid]);
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();

@@ -8,12 +8,13 @@ set_subfolder_depth();
 
 $user = require_role('siswa');
 
-// Sinkron: isi sections_json untuk materi inti yang belum terisi (migrasi data prototype).
+// Sinkron: isi konten_json untuk materi inti yang belum terisi (migrasi data prototype).
 $core = core_materials();
 $byTitle = [];
 foreach ($core as $c) { $byTitle[$c['title']] = $c; }
-$mats = db()->prepare('SELECT * FROM materials WHERE school_id IS NULL OR school_id = ? ORDER BY is_core DESC, id ASC');
-$mats->execute([$user['school_id']]);
+$sid = $user['id_sekolah'] ?? $user['school_id'];
+$mats = db()->prepare('SELECT id, id_sekolah, judul, judul AS title, kategori, kategori AS category, durasi_menit, durasi_menit AS duration_min, ringkasan, ringkasan AS summary, referensi, referensi AS reference, inti, inti AS is_core, konten_json, konten_json AS sections_json, pertanyaan_refleksi, pertanyaan_refleksi AS reflection_prompt, tab_anjuran, tab_anjuran AS suggested_tab, dibuat FROM materi WHERE id_sekolah IS NULL OR id_sekolah = ? ORDER BY inti DESC, id ASC');
+$mats->execute([$sid]);
 $allMats = $mats->fetchAll();
 foreach ($allMats as &$m) {
     if ($m['is_core'] && empty($m['sections_json']) && isset($byTitle[$m['title']])) {
@@ -21,8 +22,9 @@ foreach ($allMats as &$m) {
             'sections' => $byTitle[$m['title']]['sections'],
             'quote' => $byTitle[$m['title']]['quote'] ?? null,
         ], JSON_UNESCAPED_UNICODE);
-        db()->prepare('UPDATE materials SET sections_json = ? WHERE id = ?')->execute([$payload, $m['id']]);
+        db()->prepare('UPDATE materi SET konten_json = ? WHERE id = ?')->execute([$payload, $m['id']]);
         $m['sections_json'] = $payload;
+        $m['konten_json'] = $payload;
     }
 }
 unset($m);
@@ -36,11 +38,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $done = isset($_POST['selesai']) ? 1 : 0;
     $note = trim($_POST['catatan'] ?? '');
     if ($mid > 0) {
+        $sid = $user['id_sekolah'] ?? $user['school_id'];
         db()->prepare(
-            "INSERT INTO progress (user_id, school_id, jenis, ref_id, selesai, catatan)
+            "INSERT INTO kemajuan (id_pengguna, id_sekolah, jenis, id_referensi, selesai, catatan)
              VALUES (?, ?, 'materi', ?, ?, ?)
              ON DUPLICATE KEY UPDATE selesai = VALUES(selesai), catatan = VALUES(catatan)"
-        )->execute([$user['id'], $user['school_id'], (string) $mid, $done, $note]);
+        )->execute([$user['id'], $sid, (string) $mid, $done, $note]);
         flash('Progres materi disimpan.');
     }
     $qs = array_filter(['id' => $mid, 'kategori' => $retKat !== 'Semua' ? $retKat : null, 'q' => $retQ !== '' ? $retQ : null], fn($v) => $v !== null);
@@ -48,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Progres per materi
-$progRows = db()->prepare("SELECT ref_id, selesai, catatan FROM progress WHERE user_id = ? AND jenis='materi'");
+$progRows = db()->prepare("SELECT id_referensi AS ref_id, id_referensi, selesai, catatan FROM kemajuan WHERE id_pengguna = ? AND jenis='materi'");
 $progRows->execute([$user['id']]);
 $prog = [];
 foreach ($progRows->fetchAll() as $p) { $prog[$p['ref_id']] = $p; }

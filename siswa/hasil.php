@@ -11,24 +11,24 @@ $uid  = $user['id'];
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 if ($id > 0) {
-    $st = db()->prepare('SELECT * FROM assessments WHERE id = ? AND user_id = ? LIMIT 1');
+    $st = db()->prepare('SELECT * FROM asesmen WHERE id = ? AND id_pengguna = ? LIMIT 1');
     $st->execute([$id, $uid]);
 } else {
-    $st = db()->prepare('SELECT * FROM assessments WHERE user_id = ? ORDER BY dibuat DESC LIMIT 1');
+    $st = db()->prepare('SELECT * FROM asesmen WHERE id_pengguna = ? ORDER BY dibuat DESC LIMIT 1');
     $st->execute([$uid]);
 }
 $res = $st->fetch();
 
 $scores = [];
 if ($res) {
-    $ans = db()->prepare('SELECT item_id, skor FROM assessment_answers WHERE assessment_id = ?');
+    $ans = db()->prepare('SELECT id_butir AS item_id, id_butir, skor FROM jawaban_asesmen WHERE id_asesmen = ?');
     $ans->execute([$res['id']]);
     $map = [];
-    foreach ($ans->fetchAll() as $r) { $map[(int) $r['item_id']] = (int) $r['skor']; }
+    foreach ($ans->fetchAll() as $r) { $map[(int) ($r['id_butir'] ?? $r['item_id'])] = (int) $r['skor']; }
     $scores = compute_assessment($map);
 }
 
-$history = db()->prepare('SELECT id, average_score, overall_level, dibuat FROM assessments WHERE user_id = ? ORDER BY dibuat DESC LIMIT 10');
+$history = db()->prepare('SELECT id, skor_rata AS average_score, level_keseluruhan AS overall_level, dibuat FROM asesmen WHERE id_pengguna = ? ORDER BY dibuat DESC LIMIT 10');
 $history->execute([$uid]);
 $history = $history->fetchAll();
 
@@ -41,13 +41,18 @@ layout_head('hasil', $user, 'Hasil Asesmen');
         <a class="btn" href="asesmen.php" style="margin-top:.6rem">Mulai Asesmen</a>
     </div>
 <?php else: ?>
+    <?php
+        $resTotal   = (int) ($res['skor_total'] ?? $res['total_score'] ?? 0);
+        $resAvg     = (string) ($res['skor_rata'] ?? $res['average_score'] ?? '0.00');
+        $resOverall = (string) ($res['level_keseluruhan'] ?? $res['overall_level'] ?? '');
+    ?>
     <div class="card">
         <h2>Ringkasan Hasil</h2>
         <p style="color:var(--teks-soft);font-size:.85rem">Diambil: <?= e(format_datetime_text($res['dibuat'])) ?> &middot; ID #<?= (int) $res['id'] ?></p>
         <div class="grid grid-3" style="margin-top:.8rem">
-            <div class="stat"><div class="num"><?= (int) $res['total_score'] ?></div><div class="lbl">Skor Total (/64)</div></div>
-            <div class="stat"><div class="num"><?= e((string) $res['average_score']) ?></div><div class="lbl">Rata-rata (/4)</div></div>
-            <div class="stat"><div class="num"><?= e($res['overall_level']) ?></div><div class="lbl">Level</div></div>
+            <div class="stat"><div class="num"><?= $resTotal ?></div><div class="lbl">Skor Total (/64)</div></div>
+            <div class="stat"><div class="num"><?= e($resAvg) ?></div><div class="lbl">Rata-rata (/4)</div></div>
+            <div class="stat"><div class="num"><?= e($resOverall) ?></div><div class="lbl">Level</div></div>
         </div>
         <?php if ($res['status_layanan'] === 'Perlu Konseling Khusus'): ?>
             <div class="alert alert-error" style="margin-top:.8rem">Terdapat indikasi tekanan situasi sosial yang tinggi. Sangat dianjurkan menjadwalkan konseling privat bersama Guru BK. <a href="konseling.php">Ajukan konseling</a>.</div>
