@@ -83,6 +83,20 @@ function base_url(string $path = ''): string
     return $prefix . ltrim($path, '/');
 }
 
+function asset_url(string $path): string
+{
+    $rel  = ltrim($path, '/');
+    $url  = base_url($rel);
+    $file = dirname(__DIR__) . '/' . $rel;
+    if (is_file($file)) {
+        $v = @filemtime($file);
+        if ($v !== false) {
+            $url .= '?v=' . $v;
+        }
+    }
+    return $url;
+}
+
 /* ---------- Kompatibilitas: fungsi lama kini no-op (base_url otomatis) ---------- */
 function set_root_depth(): void { /* dipertahankan agar pemanggilan lama aman */ }
 function set_subfolder_depth(): void { /* dipertahankan agar pemanggilan lama aman */ }
