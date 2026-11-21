@@ -74,7 +74,7 @@ $renderAsesmenModal = static function () use ($rec, &$closeUrl, $detailScores, $
             <div>
                 <h2 id="asesmenModalTitle">Pemeriksaan &amp; Catatan Tindak Lanjut</h2>
                 <div class="modal-head-sub">
-                    <?= e($rec['nama']) ?> (<?= e($rec['kode']) ?>) &middot; <?= e($rec['kelas'] ?? '-') ?> &middot; <?= e($rec['dibuat']) ?>
+                    <?= e($rec['nama']) ?> (<?= e($rec['kode']) ?>) &middot; <?= e($rec['kelas'] ?? '-') ?> &middot; <?= e(format_datetime_text($rec['dibuat'])) ?>
                 </div>
             </div>
             <a href="<?= e($closeUrl) ?>" class="modal-x" data-close-modal aria-label="Tutup modal">
@@ -208,10 +208,13 @@ layout_head('guru-asesmen', $user, 'Respon & Data Siswa');
                 $editHref    = 'asesmen.php?' . http_build_query($page > 1 ? ['page' => $page, 'edit' => (int) $r['id']] : ['edit' => (int) $r['id']]);
             ?>
                 <tr class="<?= $isActive ? 'row-active' : '' ?>">
-                    <td><?= e($r['dibuat']) ?></td>
-                    <td><?= e($r['nama']) ?> <small style="color:var(--teks-soft)">(<?= e($r['kode']) ?>)</small></td>
-                    <td><?= e($r['kelas'] ?? '-') ?></td>
-                    <td><?= e((string) $r['average_score']) ?></td>
+                    <td><?= format_datetime_cell($r['dibuat']) ?></td>
+                    <td>
+                        <div class="cell-main"><?= e($r['nama']) ?></div>
+                        <div class="cell-sub cell-nowrap"><?= e($r['kode']) ?></div>
+                    </td>
+                    <td class="cell-nowrap"><?= e($r['kelas'] ?? '-') ?></td>
+                    <td class="cell-nowrap"><?= e((string) $r['average_score']) ?></td>
                     <td><span class="badge <?= $r['overall_level'] === 'Tinggi' ? 'badge-high' : ($r['overall_level'] === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($r['overall_level']) ?></span></td>
                     <td><?= e($r['status_layanan']) ?></td>
                     <td>
