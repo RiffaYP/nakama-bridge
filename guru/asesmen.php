@@ -29,34 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $perPage = 10;
 $page    = max(1, (int) ($_GET['page'] ?? 1));
-[$scopeSql, $scopeParams] = school_scope($user, 'a');
-
-$cntSt = db()->prepare("SELECT COUNT(*) FROM assessments a WHERE $scopeSql");
-$cntSt->execute($scopeParams);
-$totalRows  = (int) $cntSt->fetchColumn();
-$totalPages = max(1, (int) ceil($totalRows / $perPage));
-$page       = min($page, $totalPages);
-$offset     = ($page - 1) * $perPage;
-
-$stmt = db()->prepare(
-    "SELECT a.*, u.nama, u.kode, c.nama AS kelas
-     FROM assessments a
-     JOIN users u ON u.id = a.user_id
-     LEFT JOIN classes c ON c.id = u.class_id
-     WHERE $scopeSql
-     ORDER BY a.dibuat DESC
-     LIMIT :lim OFFSET :off"
-);
-foreach ($scopeParams as $k => $v) {
-    $stmt->bindValue($k, $v);
-}
-$stmt->bindValue(':lim', $perPage, PDO::PARAM_INT);
-$stmt->bindValue(':off', $offset, PDO::PARAM_INT);
-$stmt->execute();
-$rows = $stmt->fetchAll();
-
-$editId   = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
-$closeUrl = 'asesmen.php' . ($page > 1 ? '?page=' . $page : '');
+$editId  = isset($_GET['edit']) ? (int) $_GET['edit'] : 0;
+$isModalPartial = (($_GET['partial'] ?? '') === 'modal');
 
 $rec = null;
 $detailScores = null;
@@ -89,51 +63,11 @@ if ($editId > 0) {
     }
 }
 
-layout_head('guru-asesmen', $user, 'Respon & Data Siswa');
-?>
-<div class="card">
-    <h2>Data Asesmen Siswa</h2>
-    <div class="table-wrap">
-        <table>
-            <thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Rata</th><th>Level</th><th>Status Layanan</th><th>Catatan</th><th></th></tr></thead>
-            <tbody>
-            <?php foreach ($rows as $r):
-                $notePreview = trim((string) ($r['catatan_guru'] ?? ''));
-                $planPreview = trim((string) ($r['tindak_lanjut'] ?? ''));
-                $hasNote     = $notePreview !== '' || $planPreview !== '';
-                $summaryText = $notePreview !== '' ? $notePreview : $planPreview;
-                $isActive    = $rec && (int) $rec['id'] === (int) $r['id'];
-                $editHref    = 'asesmen.php?' . http_build_query($page > 1 ? ['page' => $page, 'edit' => (int) $r['id']] : ['edit' => (int) $r['id']]);
-            ?>
-                <tr class="<?= $isActive ? 'row-active' : '' ?>">
-                    <td><?= e($r['dibuat']) ?></td>
-                    <td><?= e($r['nama']) ?> <small style="color:var(--teks-soft)">(<?= e($r['kode']) ?>)</small></td>
-                    <td><?= e($r['kelas'] ?? '-') ?></td>
-                    <td><?= e((string) $r['average_score']) ?></td>
-                    <td><span class="badge <?= $r['overall_level'] === 'Tinggi' ? 'badge-high' : ($r['overall_level'] === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($r['overall_level']) ?></span></td>
-                    <td><?= e($r['status_layanan']) ?></td>
-                    <td>
-                        <?php if ($hasNote): ?>
-                            <span class="note-preview" title="<?= e($summaryText) ?>"><?= e($summaryText) ?></span>
-                        <?php else: ?>
-                            <span style="color:var(--teks-soft)">Belum ada</span>
-                        <?php endif; ?>
-                    </td>
-                    <td class="table-action">
-                        <a class="btn <?= $isActive ? '' : 'btn-ghost' ?> btn-sm" href="<?= e($editHref) ?>">
-                            <?= $hasNote ? 'Edit Catatan' : 'Tulis Catatan' ?>
-                        </a>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            <?php if (!$rows) echo empty_row(8, "Belum ada data asesmen."); ?>
-            </tbody>
-        </table>
-    </div>
-    <?php render_pager($page, $totalPages, $totalRows, $perPage, 'asesmen.php'); ?>
-</div>
+$closeUrl = 'asesmen.php' . ($page > 1 ? '?page=' . $page : '');
 
-<?php if ($rec): ?>
+$renderAsesmenModal = static function () use ($rec, &$closeUrl, $detailScores, $allItems, $ansMap, $indLookup, &$page): void {
+    if (!$rec) return;
+    ?>
 <div class="modal open" id="asesmenModal" data-close-url="<?= e($closeUrl) ?>" role="dialog" aria-modal="true" aria-labelledby="asesmenModalTitle">
     <div class="modal-panel modal-panel-form">
         <div class="modal-head-clean">
@@ -217,5 +151,89 @@ layout_head('guru-asesmen', $user, 'Respon & Data Siswa');
         </div>
     </div>
 </div>
-<?php endif; ?>
+    <?php
+};
+
+if ($isModalPartial) {
+    if (!$rec) {
+        http_response_code(404);
+        exit;
+    }
+    header('Content-Type: text/html; charset=UTF-8');
+    $renderAsesmenModal();
+    exit;
+}
+
+[$scopeSql, $scopeParams] = school_scope($user, 'a');
+
+$cntSt = db()->prepare("SELECT COUNT(*) FROM assessments a WHERE $scopeSql");
+$cntSt->execute($scopeParams);
+$totalRows  = (int) $cntSt->fetchColumn();
+$totalPages = max(1, (int) ceil($totalRows / $perPage));
+$page       = min($page, $totalPages);
+$offset     = ($page - 1) * $perPage;
+$closeUrl   = 'asesmen.php' . ($page > 1 ? '?page=' . $page : '');
+
+$stmt = db()->prepare(
+    "SELECT a.*, u.nama, u.kode, c.nama AS kelas
+     FROM assessments a
+     JOIN users u ON u.id = a.user_id
+     LEFT JOIN classes c ON c.id = u.class_id
+     WHERE $scopeSql
+     ORDER BY a.dibuat DESC
+     LIMIT :lim OFFSET :off"
+);
+foreach ($scopeParams as $k => $v) {
+    $stmt->bindValue($k, $v);
+}
+$stmt->bindValue(':lim', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':off', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$rows = $stmt->fetchAll();
+
+layout_head('guru-asesmen', $user, 'Respon & Data Siswa');
+?>
+<div class="card">
+    <h2>Data Asesmen Siswa</h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Rata</th><th>Level</th><th>Status Layanan</th><th>Catatan</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($rows as $r):
+                $notePreview = trim((string) ($r['catatan_guru'] ?? ''));
+                $planPreview = trim((string) ($r['tindak_lanjut'] ?? ''));
+                $hasNote     = $notePreview !== '' || $planPreview !== '';
+                $summaryText = $notePreview !== '' ? $notePreview : $planPreview;
+                $isActive    = $rec && (int) $rec['id'] === (int) $r['id'];
+                $editHref    = 'asesmen.php?' . http_build_query($page > 1 ? ['page' => $page, 'edit' => (int) $r['id']] : ['edit' => (int) $r['id']]);
+            ?>
+                <tr class="<?= $isActive ? 'row-active' : '' ?>">
+                    <td><?= e($r['dibuat']) ?></td>
+                    <td><?= e($r['nama']) ?> <small style="color:var(--teks-soft)">(<?= e($r['kode']) ?>)</small></td>
+                    <td><?= e($r['kelas'] ?? '-') ?></td>
+                    <td><?= e((string) $r['average_score']) ?></td>
+                    <td><span class="badge <?= $r['overall_level'] === 'Tinggi' ? 'badge-high' : ($r['overall_level'] === 'Sedang' ? 'badge-mid' : 'badge-low') ?>"><?= e($r['overall_level']) ?></span></td>
+                    <td><?= e($r['status_layanan']) ?></td>
+                    <td>
+                        <?php if ($hasNote): ?>
+                            <span class="note-preview" title="<?= e($summaryText) ?>"><?= e($summaryText) ?></span>
+                        <?php else: ?>
+                            <span style="color:var(--teks-soft)">Belum ada</span>
+                        <?php endif; ?>
+                    </td>
+                    <td class="table-action">
+                        <a class="btn <?= $isActive ? '' : 'btn-ghost' ?> btn-sm" href="<?= e($editHref) ?>" data-open-modal="asesmenModal">
+                            <?= $hasNote ? 'Edit Catatan' : 'Tulis Catatan' ?>
+                        </a>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$rows) echo empty_row(8, "Belum ada data asesmen."); ?>
+            </tbody>
+        </table>
+    </div>
+    <?php render_pager($page, $totalPages, $totalRows, $perPage, 'asesmen.php'); ?>
+</div>
+
+<?php $renderAsesmenModal(); ?>
 <?php layout_foot(); ?>
