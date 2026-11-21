@@ -154,11 +154,10 @@
     if (m) m.classList.remove("open");
   };
 
-  /* ---- Validasi form profil/sandi (sederhana) ---- */
-  document.querySelectorAll("form[data-confirm]").forEach(function (f) {
-    f.addEventListener("submit", function (ev) {
-      if (!confirm(f.dataset.confirm)) ev.preventDefault();
-    });
+  /* ---- Konfirmasi form (delegasi agar tetap aktif setelah swap DOM) ---- */
+  document.addEventListener("submit", function (ev) {
+    var f = ev.target && ev.target.closest ? ev.target.closest("form[data-confirm]") : null;
+    if (f && !confirm(f.dataset.confirm)) ev.preventDefault();
   });
 
   /* ---- Buku Panduan BK: pindah bagian (open/close di-handle di blok modal) ---- */
@@ -636,6 +635,113 @@
             link.classList.remove("is-loading");
           });
       });
+    });
+  })();
+
+  /* ---- Ruang Materi: ganti modul, kategori, & pencarian tanpa reload (jaga posisi baca & materi aktif) ---- */
+  (function () {
+    var ws = document.getElementById("materiWorkspace");
+    if (!ws || !window.fetch) return;
+
+    var reqSeq = 0;
+    var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function loadMateri(url, navType, focusSearch) {
+      var seq = ++reqSeq;
+      var oldList = ws.querySelector(".materi-list");
+      var listScrollTop = oldList ? oldList.scrollTop : 0;
+      ws.classList.add("is-loading");
+
+      fetch(url, { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.text();
+        })
+        .then(function (html) {
+          if (seq !== reqSeq) return;
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var nextWs = doc.getElementById("materiWorkspace");
+          if (!nextWs) { window.location.href = url; return; }
+
+          if (navType === "cat" || navType === "search") {
+            // Filter kategori & pencarian hanya memperbarui bar filter + daftar kiri; panel baca kanan tetap utuh
+            var curFilter = ws.querySelector(".materi-filter");
+            var nxtFilter = nextWs.querySelector(".materi-filter");
+            var curList   = ws.querySelector(".materi-list");
+            var nxtList   = nextWs.querySelector(".materi-list");
+            if (curFilter && nxtFilter && curList && nxtList) {
+              curFilter.innerHTML = nxtFilter.innerHTML;
+              curList.innerHTML   = nxtList.innerHTML;
+              // Sinkronkan input tersembunyi kategori & q pada form catatan refleksi di panel baca
+              var reader = document.getElementById("materiReader");
+              var nxtReader = doc.getElementById("materiReader");
+              if (reader && nxtReader) {
+                ["kategori", "q"].forEach(function (nm) {
+                  var ci = reader.querySelector('form input[type="hidden"][name="' + nm + '"]');
+                  var ni = nxtReader.querySelector('form input[type="hidden"][name="' + nm + '"]');
+                  if (ci && ni) ci.value = ni.value;
+                });
+              }
+            } else {
+              ws.innerHTML = nextWs.innerHTML;
+            }
+          } else {
+            ws.innerHTML = nextWs.innerHTML;
+          }
+
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", url);
+          }
+
+          var newList = ws.querySelector(".materi-list");
+          if (newList && listScrollTop > 0) {
+            newList.scrollTop = listScrollTop;
+          }
+
+          if (focusSearch) {
+            var qInput = ws.querySelector('.materi-search input[name="q"]');
+            if (qInput) {
+              qInput.focus({ preventScroll: true });
+              var len = qInput.value.length;
+              try { qInput.setSelectionRange(len, len); } catch (e) {}
+            }
+          } else if (navType === "item") {
+            var reader = document.getElementById("materiReader");
+            if (reader) {
+              var rect = reader.getBoundingClientRect();
+              var isMobile = window.innerWidth <= 860;
+              if (isMobile || rect.top < 64) {
+                var targetTop = Math.max(0, rect.top + window.scrollY - (isMobile ? 68 : 72));
+                window.scrollTo({ top: targetTop, behavior: reducedMotion ? "auto" : "smooth" });
+              }
+            }
+          }
+        })
+        .catch(function () {
+          if (seq === reqSeq) window.location.href = url;
+        })
+        .finally(function () {
+          if (seq === reqSeq) ws.classList.remove("is-loading");
+        });
+    }
+
+    ws.addEventListener("click", function (ev) {
+      var link = ev.target && ev.target.closest ? ev.target.closest("a[data-materi-nav]") : null;
+      if (!link) return;
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+      ev.preventDefault();
+      loadMateri(link.getAttribute("href"), link.getAttribute("data-materi-nav"), false);
+    });
+
+    ws.addEventListener("submit", function (ev) {
+      var form = ev.target && ev.target.closest ? ev.target.closest("form.materi-filter") : null;
+      if (!form) return;
+      ev.preventDefault();
+      var params = new URLSearchParams(new FormData(form));
+      if (!params.get("q")) params.delete("q");
+      var action = form.getAttribute("action") || window.location.pathname;
+      var qs = params.toString();
+      loadMateri(action + (qs ? "?" + qs : ""), "search", true);
     });
   })();
 

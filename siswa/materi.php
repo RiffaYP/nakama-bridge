@@ -31,6 +31,8 @@ unset($m);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $mid = (int) ($_POST['material_id'] ?? 0);
+    $retKat = trim($_POST['kategori'] ?? 'Semua');
+    $retQ   = trim($_POST['q'] ?? '');
     $done = isset($_POST['selesai']) ? 1 : 0;
     $note = trim($_POST['catatan'] ?? '');
     if ($mid > 0) {
@@ -41,7 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         )->execute([$user['id'], $user['school_id'], (string) $mid, $done, $note]);
         flash('Progres materi disimpan.');
     }
-    redirect('siswa/materi.php?id=' . $mid);
+    $qs = array_filter(['id' => $mid, 'kategori' => $retKat !== 'Semua' ? $retKat : null, 'q' => $retQ !== '' ? $retQ : null], fn($v) => $v !== null);
+    redirect('siswa/materi.php' . ($qs ? '?' . http_build_query($qs) : ''));
 }
 
 // Progres per materi
@@ -49,10 +52,6 @@ $progRows = db()->prepare("SELECT ref_id, selesai, catatan FROM progress WHERE u
 $progRows->execute([$user['id']]);
 $prog = [];
 foreach ($progRows->fetchAll() as $p) { $prog[$p['ref_id']] = $p; }
-
-$activeId = isset($_GET['id']) ? (int) $_GET['id'] : (int) ($allMats[0]['id'] ?? 0);
-$active = null;
-foreach ($allMats as $m) { if ((int) $m['id'] === $activeId) { $active = $m; break; } }
 
 // Filter kategori + pencarian
 $kategori = $_GET['kategori'] ?? 'Semua';
@@ -64,7 +63,27 @@ $filtered = array_values(array_filter($allMats, function ($m) use ($kategori, $c
     return true;
 }));
 
+// Pertahankan materi yang sedang dibuka (filter kategori & pencarian hanya menyaring daftar kiri);
+// pilih item pertama hanya bila belum ada id yang dibuka atau id tidak ditemukan.
+$reqId  = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$active = null;
+if ($reqId > 0) {
+    foreach ($allMats as $m) { if ((int) $m['id'] === $reqId) { $active = $m; break; } }
+}
+if (!$active) {
+    $active = $filtered[0] ?? ($allMats[0] ?? null);
+}
+$activeId = $active ? (int) $active['id'] : 0;
+
 $payload = $active && !empty($active['sections_json']) ? json_decode($active['sections_json'], true) : null;
+
+$materiHref = static function (?int $id, string $kat, string $q): string {
+    $p = [];
+    if ($id && $id > 0) $p['id'] = $id;
+    $p['kategori'] = $kat;
+    if ($q !== '') $p['q'] = $q;
+    return 'materi.php?' . http_build_query($p);
+};
 
 layout_head('materi', $user, 'Ruang Materi');
 ?>
@@ -76,24 +95,26 @@ layout_head('materi', $user, 'Ruang Materi');
     </p>
 </div>
 
+<div id="materiWorkspace">
 <form method="get" class="materi-filter">
     <div class="materi-cats">
-        <a href="materi.php?kategori=Semua" class="chip<?= $kategori === 'Semua' ? ' active' : '' ?>">Semua</a>
+        <a href="<?= e($materiHref($activeId, 'Semua', $cari)) ?>" class="chip<?= $kategori === 'Semua' ? ' active' : '' ?>" data-materi-nav="cat">Semua</a>
         <?php foreach ($cats as $c): ?>
-            <a href="materi.php?kategori=<?= urlencode($c) ?>" class="chip<?= $kategori === $c ? ' active' : '' ?>"><?= e($c) ?></a>
+            <a href="<?= e($materiHref($activeId, $c, $cari)) ?>" class="chip<?= $kategori === $c ? ' active' : '' ?>" data-materi-nav="cat"><?= e($c) ?></a>
         <?php endforeach; ?>
     </div>
     <div class="materi-search">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" name="q" value="<?= e($cari) ?>" placeholder="Cari topik materi...">
         <input type="hidden" name="kategori" value="<?= e($kategori) ?>">
+        <?php if ($activeId): ?><input type="hidden" name="id" value="<?= $activeId ?>"><?php endif; ?>
     </div>
 </form>
 
 <div class="grid materi-layout" style="align-items:start">
     <div class="materi-list">
         <?php $no = 1; foreach ($filtered as $m): $p = $prog[(string) $m['id']] ?? null; $is = (int) $m['id'] === $activeId; ?>
-            <a href="materi.php?id=<?= (int) $m['id'] ?>&kategori=<?= urlencode($kategori) ?>" class="materi-item<?= $is ? ' active' : '' ?>">
+            <a href="<?= e($materiHref((int) $m['id'], $kategori, $cari)) ?>" class="materi-item<?= $is ? ' active' : '' ?>" data-materi-nav="item">
                 <div class="materi-item-code"><?= str_pad((string) $no, 2, '0', STR_PAD_LEFT) ?> &middot; <?= e($m['category']) ?></div>
                 <strong><?= e($m['title']) ?></strong>
                 <div class="materi-item-meta"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> <?= (int) $m['duration_min'] ?> menit baca</div>
@@ -103,12 +124,12 @@ layout_head('materi', $user, 'Ruang Materi');
         <?php if (!$filtered): ?><p style="color:var(--teks-soft);font-size:.85rem;padding:1rem">Tidak ada materi pada kategori/pencarian ini.</p><?php endif; ?>
     </div>
 
-    <div class="card" style="margin:0">
+    <div class="card" id="materiReader" style="margin:0">
         <?php if (!$active): ?>
             <p>Belum ada materi.</p>
         <?php else: ?>
             <p style="font-size:.78rem;color:var(--teks-soft);margin-bottom:.2rem"><?= e($active['category']) ?> &middot; Estimasi <?= (int) $active['duration_min'] ?> menit</p>
-            <h2 style="font-size:1.35rem"><?= e($active['title']) ?></h2>
+            <h2><?= e($active['title']) ?></h2>
             <p style="margin:.6rem 0"><?= e($active['summary']) ?></p>
             <?php if (!empty($active['reference'])): ?>
                 <p style="font-size:.78rem;color:var(--teks-soft)"><em>Rujukan: <?= e($active['reference']) ?></em></p>
@@ -140,9 +161,9 @@ layout_head('materi', $user, 'Ruang Materi');
             <?php endif; ?>
 
             <?php if (!empty($active['reflection_prompt'])): ?>
-                <div style="background:var(--kuning-bg);border-radius:10px;padding:.8rem;margin:.8rem 0">
-                    <strong style="font-size:.85rem">Refleksi:</strong>
-                    <p style="font-size:.85rem"><?= e($active['reflection_prompt']) ?></p>
+                <div style="background:#fbfaf7;border:1px solid var(--garis);border-left:3px solid #b45309;border-radius:10px;padding:.85rem 1rem;margin:.9rem 0">
+                    <strong style="font-size:.85rem;color:var(--teks)">Refleksi:</strong>
+                    <p style="font-size:.85rem;color:var(--teks-soft);margin-top:.2rem"><?= e($active['reflection_prompt']) ?></p>
                 </div>
             <?php endif; ?>
 
@@ -150,6 +171,8 @@ layout_head('materi', $user, 'Ruang Materi');
             <form method="post" style="margin-top:1rem;border-top:1px solid var(--garis);padding-top:1rem">
                 <?= csrf_field() ?>
                 <input type="hidden" name="material_id" value="<?= (int) $active['id'] ?>">
+                <input type="hidden" name="kategori" value="<?= e($kategori) ?>">
+                <input type="hidden" name="q" value="<?= e($cari) ?>">
                 <label>Catatan Refleksi Pribadi</label>
                 <textarea name="catatan" placeholder="Tulis refleksi Anda..."><?= e($ap['catatan'] ?? '') ?></textarea>
                 <label style="display:flex;align-items:center;gap:.5rem;margin-top:.8rem">
@@ -160,5 +183,6 @@ layout_head('materi', $user, 'Ruang Materi');
             </form>
         <?php endif; ?>
     </div>
+</div>
 </div>
 <?php layout_foot(); ?>

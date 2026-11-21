@@ -79,10 +79,27 @@ $filtered = array_values(array_filter($allMats, function ($m) use ($kategori, $c
     if ($cari !== '' && stripos($m['title'] . ' ' . $m['summary'], $cari) === false) return false;
     return true;
 }));
-$activeId = isset($_GET['id']) ? (int) $_GET['id'] : (int) ($filtered[0]['id'] ?? $allMats[0]['id'] ?? 0);
+
+// Pertahankan materi yang sedang dibuka (filter kategori & pencarian hanya menyaring daftar kiri);
+// pilih item pertama hanya bila belum ada id yang dibuka atau id tidak ditemukan.
+$reqId  = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $active = null;
-foreach ($allMats as $m) { if ((int) $m['id'] === $activeId) { $active = $m; break; } }
-$payload = $active && !empty($active['sections_json']) ? json_decode($active['sections_json'], true) : null;
+if ($reqId > 0) {
+    foreach ($allMats as $m) { if ((int) $m['id'] === $reqId) { $active = $m; break; } }
+}
+if (!$active) {
+    $active = $filtered[0] ?? ($allMats[0] ?? null);
+}
+$activeId = $active ? (int) $active['id'] : 0;
+$payload  = $active && !empty($active['sections_json']) ? json_decode($active['sections_json'], true) : null;
+
+$materiHref = static function (?int $id, string $kat, string $q): string {
+    $p = [];
+    if ($id && $id > 0) $p['id'] = $id;
+    $p['kategori'] = $kat;
+    if ($q !== '') $p['q'] = $q;
+    return 'materi.php?' . http_build_query($p);
+};
 
 $navId = $user['role'] === 'guru' ? 'guru-materi' : 'admin-materi';
 $catList = ['Materi Sekolah','Dasar & Konsep','Keterampilan Pertemanan','Perspektif Islam','Etika & Privasi'];
@@ -103,24 +120,26 @@ layout_head($navId, $user, 'Ruang Materi');
     </div>
 </div>
 
+<div id="materiWorkspace">
 <form method="get" class="materi-filter">
     <div class="materi-cats">
-        <a href="materi.php?kategori=Semua" class="chip<?= $kategori === 'Semua' ? ' active' : '' ?>">Semua</a>
+        <a href="<?= e($materiHref($activeId, 'Semua', $cari)) ?>" class="chip<?= $kategori === 'Semua' ? ' active' : '' ?>" data-materi-nav="cat">Semua</a>
         <?php foreach ($cats as $c): ?>
-            <a href="materi.php?kategori=<?= urlencode($c) ?>" class="chip<?= $kategori === $c ? ' active' : '' ?>"><?= e($c) ?></a>
+            <a href="<?= e($materiHref($activeId, $c, $cari)) ?>" class="chip<?= $kategori === $c ? ' active' : '' ?>" data-materi-nav="cat"><?= e($c) ?></a>
         <?php endforeach; ?>
     </div>
     <div class="materi-search">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" name="q" value="<?= e($cari) ?>" placeholder="Cari topik materi...">
         <input type="hidden" name="kategori" value="<?= e($kategori) ?>">
+        <?php if ($activeId): ?><input type="hidden" name="id" value="<?= $activeId ?>"><?php endif; ?>
     </div>
 </form>
 
 <div class="grid materi-layout" style="align-items:start">
     <div class="materi-list">
         <?php $no = 1; foreach ($filtered as $m): $is = (int) $m['id'] === $activeId; ?>
-            <a href="materi.php?id=<?= (int) $m['id'] ?>&kategori=<?= urlencode($kategori) ?>" class="materi-item<?= $is ? ' active' : '' ?>">
+            <a href="<?= e($materiHref((int) $m['id'], $kategori, $cari)) ?>" class="materi-item<?= $is ? ' active' : '' ?>" data-materi-nav="item">
                 <div class="materi-item-code"><?= str_pad((string) $no, 2, '0', STR_PAD_LEFT) ?> &middot; <?= e($m['category']) ?></div>
                 <strong><?= e($m['title']) ?></strong>
                 <div class="materi-item-meta"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> <?= (int) $m['duration_min'] ?> menit baca</div>
@@ -129,14 +148,14 @@ layout_head($navId, $user, 'Ruang Materi');
         <?php if (!$filtered): ?><p style="color:var(--teks-soft);font-size:.85rem;padding:1rem">Tidak ada materi pada kategori/pencarian ini.</p><?php endif; ?>
     </div>
 
-    <div class="card" style="margin:0">
+    <div class="card" id="materiReader" style="margin:0">
         <?php if (!$active): ?>
             <p>Belum ada materi.</p>
         <?php else: ?>
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem">
                 <div>
                     <p style="font-size:.78rem;color:var(--teks-soft);margin-bottom:.2rem"><?= e($active['category']) ?> &middot; Estimasi <?= (int) $active['duration_min'] ?> menit</p>
-                    <h2 style="font-size:1.35rem"><?= e($active['title']) ?></h2>
+                    <h2><?= e($active['title']) ?></h2>
                 </div>
                 <?php if (!$active['is_core']): ?>
                     <form method="post" data-confirm="Hapus materi ini?">
@@ -172,6 +191,7 @@ layout_head($navId, $user, 'Ruang Materi');
             <?php endif; ?>
         <?php endif; ?>
     </div>
+</div>
 </div>
 
 <div class="card<?= isset($_GET['tambah']) ? '' : '' ?>" id="formMateri" style="margin-top:1.1rem">
