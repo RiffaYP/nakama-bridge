@@ -5,10 +5,10 @@
 SET NAMES utf8mb4;
 
 -- ---------- Sekolah & kelas ----------
-INSERT INTO schools (id, nama, kode, alamat, telepon, email, kepala_nama, kepala_nip) VALUES
+INSERT INTO sekolah (id, nama, kode, alamat, telepon, email, kepala_nama, kepala_nip) VALUES
 (1, 'SMA Contoh Nusantara', 'NKB-001', 'Jalan Pendidikan No. 45, Kompleks Pendidikan', '(021) 7891234', 'layanan.bk@sekolah.sch.id', 'Kepala Satuan Pendidikan', '-');
 
-INSERT INTO classes (id, school_id, kode, nama, tingkat, wali_kelas, kapasitas) VALUES
+INSERT INTO kelas (id, id_sekolah, kode, nama, tingkat, wali_kelas, kapasitas) VALUES
 (1, 1, 'K10A', 'KELAS-10A', 'Kelas X',  'Wali Kelas X-A',  36),
 (2, 1, 'K10B', 'KELAS-10B', 'Kelas X',  'Wali Kelas X-B',  36),
 (3, 1, 'K11A', 'KELAS-11A', 'Kelas XI', 'Wali Kelas XI-A', 36),
@@ -20,21 +20,21 @@ INSERT INTO classes (id, school_id, kode, nama, tingkat, wali_kelas, kapasitas) 
 -- admin@nakama.id  : admin1234
 -- guru.bk@sekolah.sch.id : gurubk123
 -- siswa@nakama.id  : siswa123
-INSERT INTO users (id, kode, nama, email, password, role, school_id, class_id, nip, unit, status, last_login) VALUES
+INSERT INTO pengguna (id, kode, nama, email, kata_sandi, peran, id_sekolah, id_kelas, nip, unit, status, login_terakhir) VALUES
 (1, 'SA-001', 'Super Admin Portal', 'super@nakama.id', '$2y$12$3qYWsgl9J2/rveYQXsqX1uQKsHftX0WkGbrJQUd/GMGm.eQxBr3qm', 'super_admin', NULL, NULL, '', 'Pusat Sistem & Data Terpadu', 'Aktif', NULL),
 (2, 'A-001',  'Admin Sekolah', 'admin@nakama.id', '$2y$12$3qYWsgl9J2/rveYQXsqX1uQKsHftX0WkGbrJQUd/GMGm.eQxBr3qm', 'admin', 1, NULL, '', 'Pusat Sistem & Data', 'Aktif', NULL),
 (3, 'G-001',  'Guru BK Sekolah', 'guru.bk@sekolah.sch.id', '$2y$12$ZOYvTK2DBiZXsHJW/fsWR.nJrFPl.b75XWKapR7lmCwUtImq4dx9y', 'guru', 1, NULL, '1987654321', 'Unit Pelayanan BK', 'Aktif', NULL),
 (4, 'S-001',  'Peserta Didik Contoh', 'siswa@nakama.id', '$2y$12$q79TYIX/z.KBWoLLT4LMW.xn/OM2P0riefvs3DFhwyYaVRIPVhKjO', 'siswa', 1, 3, '', '', 'Aktif', NULL);
 
 -- ---------- Indikator (4) ----------
-INSERT INTO indicators (id, nama, short_name, deskripsi) VALUES
+INSERT INTO indikator (id, nama, nama_pendek, deskripsi) VALUES
 (1, 'Konformitas Lingkungan Sosial', 'Konformitas', 'Penyesuaian perilaku atau pandangan akibat pengaruh kelompok sebaya.'),
 (2, 'Ekspektasi Keluarga & Lingkungan', 'Ekspektasi Lingkungan', 'Beban emosional atas tuntutan prestasi maupun harapan lingkungan sekitar.'),
 (3, 'Tekanan Lingkungan Pendidikan atau Sosial', 'Tekanan Edukasi/Sosial', 'Tekanan kompetisi akademik, dinamika kelas, dan paparan media daring.'),
 (4, 'Kecemasan Sosial', 'Kecemasan Sosial', 'Ketegangan atau kekhawatiran saat berinteraksi dalam lingkungan sosial.');
 
 -- ---------- 16 butir asesmen ----------
-INSERT INTO assessment_items (id, indicator_id, statement, category_desc) VALUES
+INSERT INTO butir_asesmen (id, id_indikator, pernyataan, deskripsi_kategori) VALUES
 (1, 1, 'Saya merasa harus mengikuti gaya berpakaian, tren, atau barang yang dipakai kelompok teman agar tidak dianggap aneh atau dikucilkan.', 'Penyesuaian gaya hidup demi penerimaan kelompok sebaya.'),
 (2, 1, 'Saya merasa sangat sulit menolak ajakan teman sebaya, meskipun kegiatan tersebut sebenarnya bertentangan dengan hati nurani atau jadwal saya.', 'Hambatan menetapkan batasan personal (saying no).'),
 (3, 1, 'Saya sering mengubah pendapat pribadi agar selalu sejalan dan disukai oleh kelompok pertemanan saya.', 'Penekanan pandangan pribadi demi menyenangkan kelompok.'),
@@ -53,19 +53,16 @@ INSERT INTO assessment_items (id, indicator_id, statement, category_desc) VALUES
 (16, 4, 'Saya merasa canggung, tegang, dan bingung harus berbuat apa dalam situasi sosial yang melibatkan banyak orang.', 'Ketidaknyamanan dalam situasi kerumunan sosial.');
 
 -- ---------- Branding default sekolah 1 ----------
-INSERT INTO branding (school_id, portal_name, subtitle, header_dept, institution_name, address, phone, email, principal_name, principal_nip, academic_year, footer_text) VALUES
+INSERT INTO identitas_sekolah (id_sekolah, nama_portal, subjudul, dinas_induk, nama_institusi, alamat, telepon, email, nama_kepala, nip_kepala, tahun_ajaran, teks_kaki) VALUES
 (1, 'NAKAMA BRIDGE', 'Sistem Informasi Layanan Bimbingan & Konseling Sekolah',
  'Dinas Pendidikan dan Kebudayaan', 'Unit Pelayanan Bimbingan dan Konseling Sekolah',
  'Jalan Pendidikan No. 45, Kompleks Pendidikan', '(021) 7891234', 'layanan.bk@sekolah.sch.id',
  'Kepala Satuan Pendidikan', '-', 'Tahun Ajaran 2026/2027',
  'NAKAMA BRIDGE - Media Pendukung Bimbingan & Konseling Non-Diagnostik - Pelindungan Data Pribadi UU No. 27 Tahun 2022');
 
--- ---------- Profil konselor default (dibuat kosong, diisi guru) ----------
--- (disimpan pada tabel users untuk guru, unit field)
-
--- ---------- Materi inti (global, school_id NULL) ----------
--- sections_json diisi oleh aplikasi saat pertama dibuka; lihat includes/materials_data.php
-INSERT INTO materials (school_id, title, category, duration_min, summary, reference, is_core, sections_json, reflection_prompt, suggested_tab) VALUES
+-- ---------- Materi inti (global, id_sekolah NULL) ----------
+-- konten_json diisi oleh aplikasi saat pertama dibuka; lihat includes/materials_data.php
+INSERT INTO materi (id_sekolah, judul, kategori, durasi_menit, ringkasan, referensi, inti, konten_json, pertanyaan_refleksi, tab_anjuran) VALUES
 (NULL, 'Mengenal Tekanan Situasi Sosial & Konsep Nakama Bridge', 'Dasar & Konsep', 6,
  'Memahami makna filosofis Nakama Bridge, 4 indikator tekanan situasi sosial peserta didik, dan cara membaca kategori skor refleksi mandiri secara non-diagnostik.',
  'Proposal Nakama Bridge - BAB I Pendahuluan & Tabel 1-4 (Della Fitriyani, UIN Raden Intan Lampung)', 1, NULL,
@@ -88,13 +85,13 @@ INSERT INTO materials (school_id, title, category, duration_min, summary, refere
  'Jika ada hal pribadi yang terasa berat dipikul sendirian, apakah kamu sudah siap menjadwalkan obrolan singkat dengan Guru BK sekolahmu?', 'konseling');
 
 -- ---------- Notifikasi contoh ----------
-INSERT INTO notifications (school_id, title, message, target_role, priority, active, created_by) VALUES
+INSERT INTO notifikasi (id_sekolah, judul, pesan, target_peran, prioritas, aktif, dibuat_oleh) VALUES
 (1, 'Pelaksanaan Asesmen Situasi Sosial Semester Ganjil',
  'Seluruh peserta didik diimbau untuk melengkapi instrumen asesmen 16 butir melalui menu Asesmen Mandiri secara objektif dan sesuai kondisi masing-masing.',
  'siswa', 'Informasi', 1, 'Admin Pusat Portal BK');
 
 -- ---------- Kartu dukungan contoh ----------
-INSERT INTO peer_cards (school_id, sender_name, target_name, message, category, color_theme, likes_count, hugs_count, claps_count) VALUES
+INSERT INTO kartu_teman (id_sekolah, nama_pengirim, nama_penerima, pesan, kategori, tema_warna, jumlah_suka, jumlah_peluk, jumlah_tepuk) VALUES
 (1, 'Peserta Didik Kelas XI', 'Rekan Sejawat',
  'Apabila hari ini terasa cukup berat, tetaplah menjaga ketenangan. Anda telah berusaha sejauh ini dan dukungan dari rekan sebaya serta Guru BK selalu tersedia.',
  'Semangat', 'sage', 12, 8, 5),
