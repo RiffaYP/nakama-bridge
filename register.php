@@ -32,14 +32,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errorField = 'password2';
     } else {
         // Validasi kode sekolah terlebih dahulu, lalu kode kelas pada sekolah tersebut
-        $stS = db()->prepare('SELECT id, nama FROM schools WHERE UPPER(kode) = ? LIMIT 1');
+        $stS = db()->prepare('SELECT id, nama FROM sekolah WHERE UPPER(kode) = ? LIMIT 1');
         $stS->execute([$kSek]);
         $school = $stS->fetch();
         if (!$school) {
             $error = 'Kode sekolah "' . $kSek . '" tidak ditemukan. Pastikan kode sesuai dari pihak sekolah atau Admin.';
             $errorField = 'kode_sekolah';
         } else {
-            $stC = db()->prepare('SELECT id FROM classes WHERE school_id = ? AND UPPER(kode) = ? LIMIT 1');
+            $stC = db()->prepare('SELECT id FROM kelas WHERE id_sekolah = ? AND UPPER(kode) = ? LIMIT 1');
             $stC->execute([$school['id'], $kKls]);
             $classId = $stC->fetchColumn();
             if (!$classId) {
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $kode = next_kode('siswa');
                     $ins = db()->prepare(
-                        "INSERT INTO users (kode, nama, email, password, role, school_id, class_id, status)
+                        "INSERT INTO pengguna (kode, nama, email, kata_sandi, peran, id_sekolah, id_kelas, status)
                          VALUES (?, ?, ?, ?, 'siswa', ?, ?, 'Aktif')"
                     );
                     $ins->execute([$kode, $nama, $email, password_hash($pass, PASSWORD_DEFAULT), $school['id'], $classId]);

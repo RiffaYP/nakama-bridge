@@ -32,22 +32,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Lengkapi identitas dan kata sandi.';
         } else {
             $st = db()->prepare(
-                "SELECT * FROM users WHERE (email = ? OR kode = ?) AND status = 'Aktif' LIMIT 1"
+                "SELECT * FROM pengguna WHERE (email = ? OR kode = ?) AND status = 'Aktif' LIMIT 1"
             );
             $st->execute([$ident, strtoupper($ident)]);
             $u = $st->fetch();
-            if ($u && password_verify($pass, $u['password'])) {
+            $storedPass = $u['kata_sandi'] ?? $u['password'] ?? '';
+            $userRole   = $u['peran'] ?? $u['role'] ?? '';
+            if ($u && password_verify($pass, $storedPass)) {
                 // Tab pemilihan peran hanya untuk memvalidasi; role asli akun TIDAK ditimpa.
-                $tabRole = $u['role'] === 'super_admin' ? 'admin' : $u['role'];
+                $tabRole = $userRole === 'super_admin' ? 'admin' : $userRole;
                 if ($tabRole !== $role) {
                     $error = 'Akun ini terdaftar sebagai ' . e($roles[$tabRole] ?? $tabRole)
                            . ', bukan ' . e($roles[$role] ?? $role) . '. Pilih tab yang sesuai.';
                 } else {
                     $_SESSION['login_try'] = ['count' => 0, 'first' => $now];
                     login_session($u);
-                    db()->prepare('UPDATE users SET last_login = NOW() WHERE id = ?')->execute([$u['id']]);
-                    log_activity('login', 'role=' . $u['role']);
-                    redirect(dashboard_for($u['role']));
+                    db()->prepare('UPDATE pengguna SET login_terakhir = NOW() WHERE id = ?')->execute([$u['id']]);
+                    log_activity('login', 'role=' . $userRole);
+                    redirect(dashboard_for($userRole));
                 }
             } else {
                 $_SESSION['login_try']['count']++;
