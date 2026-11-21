@@ -140,6 +140,17 @@ CREATE TABLE IF NOT EXISTS kartu_teman (
     FOREIGN KEY (id_sekolah)  REFERENCES sekolah(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS reaksi_kartu (
+    id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_kartu    BIGINT UNSIGNED NOT NULL,
+    id_pengguna INT UNSIGNED NOT NULL,
+    jenis       ENUM('suka','peluk','tepuk') NOT NULL,
+    dibuat      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_reaksi_kartu (id_kartu, id_pengguna, jenis),
+    FOREIGN KEY (id_kartu)    REFERENCES kartu_teman(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_pengguna) REFERENCES pengguna(id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ===========================================================
 -- Materi (5 inti di-seed + materi sekolah)
 -- ===========================================================

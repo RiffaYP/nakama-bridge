@@ -6,7 +6,7 @@ $seed = file_get_contents(__DIR__ . '/../seed.sql');
 
 $expectedTables = [
     'sekolah', 'kelas', 'pengguna', 'indikator', 'butir_asesmen',
-    'asesmen', 'jawaban_asesmen', 'konseling', 'kartu_teman',
+    'asesmen', 'jawaban_asesmen', 'konseling', 'kartu_teman', 'reaksi_kartu',
     'materi', 'kemajuan', 'komitmen', 'notifikasi',
     'identitas_sekolah', 'log_aktivitas'
 ];
