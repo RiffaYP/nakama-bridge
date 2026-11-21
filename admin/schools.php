@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Nama dan kode sekolah wajib diisi.', 'error');
         } else {
             try {
-                db()->prepare('INSERT INTO schools (nama, kode, alamat, telepon, email) VALUES (?, ?, ?, ?, ?)')
+                db()->prepare('INSERT INTO sekolah (nama, kode, alamat, telepon, email) VALUES (?, ?, ?, ?, ?)')
                     ->execute([$nama, $kode, trim($_POST['alamat'] ?? ''), trim($_POST['telepon'] ?? ''), trim($_POST['email'] ?? '')]);
                 log_activity('school_create', $kode);
                 flash('Sekolah ditambahkan.');
@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'delete') {
         $id = (int) ($_POST['id'] ?? 0);
-        db()->prepare('DELETE FROM schools WHERE id = ?')->execute([$id]);
+        db()->prepare('DELETE FROM sekolah WHERE id = ?')->execute([$id]);
         log_activity('school_delete', 'id=' . $id);
         flash('Sekolah dihapus (data terkait ikut terhapus).');
         redirect('admin/schools.php');
@@ -40,9 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $rows = db()->query(
     "SELECT s.*,
-       (SELECT COUNT(*) FROM users u WHERE u.school_id = s.id AND u.role='siswa') siswa,
-       (SELECT COUNT(*) FROM classes c WHERE c.school_id = s.id) kelas
-     FROM schools s ORDER BY s.nama"
+       (SELECT COUNT(*) FROM pengguna u WHERE u.id_sekolah = s.id AND u.peran='siswa') siswa,
+       (SELECT COUNT(*) FROM kelas c WHERE c.id_sekolah = s.id) kelas
+     FROM sekolah s ORDER BY s.nama"
 )->fetchAll();
 
 layout_head('admin-schools', $user, 'Manajemen Sekolah');

@@ -6,8 +6,8 @@ require_once __DIR__ . '/../includes/layout.php';
 set_subfolder_depth();
 
 $user = require_role('admin', 'super_admin');
-$sid = $user['school_id'];
-$isSuper = $user['role'] === 'super_admin';
+$sid = $user['id_sekolah'] ?? $user['school_id'];
+$isSuper = ($user['peran'] ?? $user['role']) === 'super_admin';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($title === '' || $msg === '') {
             flash('Judul dan pesan wajib diisi.', 'error');
         } else {
-            db()->prepare('INSERT INTO notifications (school_id, title, message, target_role, priority, active, created_by) VALUES (?, ?, ?, ?, ?, 1, ?)')
+            db()->prepare('INSERT INTO notifikasi (id_sekolah, judul, pesan, target_peran, prioritas, aktif, dibuat_oleh) VALUES (?, ?, ?, ?, ?, 1, ?)')
                 ->execute([$targetSchool, $title, $msg, $target, $prio, $user['nama']]);
             log_activity('notif_create', $title);
             flash('Notifikasi diterbitkan.');
@@ -32,31 +32,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'toggle') {
         $id = (int) ($_POST['id'] ?? 0);
-        $scopeSql = $isSuper ? '1=1' : 'school_id = :sid';
+        $scopeSql = $isSuper ? '1=1' : 'id_sekolah = :sid';
         $params = [':id' => $id];
         if (!$isSuper) { $params[':sid'] = $sid; }
-        db()->prepare("UPDATE notifications SET active = 1 - active WHERE id=:id AND $scopeSql")->execute($params);
+        db()->prepare("UPDATE notifikasi SET aktif = 1 - aktif WHERE id=:id AND $scopeSql")->execute($params);
         redirect('admin/notifikasi.php');
     }
 
     if ($action === 'delete') {
         $id = (int) ($_POST['id'] ?? 0);
-        $scopeSql = $isSuper ? '1=1' : 'school_id = :sid';
+        $scopeSql = $isSuper ? '1=1' : 'id_sekolah = :sid';
         $params = [':id' => $id];
         if (!$isSuper) { $params[':sid'] = $sid; }
-        db()->prepare("DELETE FROM notifications WHERE id=:id AND $scopeSql")->execute($params);
+        db()->prepare("DELETE FROM notifikasi WHERE id=:id AND $scopeSql")->execute($params);
         log_activity('notif_delete', 'id=' . $id);
         flash('Notifikasi dihapus.');
         redirect('admin/notifikasi.php');
     }
 }
 
-$rows = db()->prepare("SELECT * FROM notifications WHERE " . ($isSuper ? '1=1' : 'school_id = :sid') . " ORDER BY dibuat DESC");
+$rows = db()->prepare("SELECT id, id_sekolah, judul, judul AS title, pesan, pesan AS message, target_peran, target_peran AS target_role, prioritas, prioritas AS priority, aktif, aktif AS active, dibuat_oleh, dibuat_oleh AS created_by, dibuat FROM notifikasi WHERE " . ($isSuper ? '1=1' : 'id_sekolah = :sid') . " ORDER BY dibuat DESC");
 $rows->execute($isSuper ? [] : [':sid' => $sid]);
 $rows = $rows->fetchAll();
 
 $schools = [];
-if ($isSuper) { $schools = db()->query('SELECT id, nama FROM schools ORDER BY nama')->fetchAll(); }
+if ($isSuper) { $schools = db()->query('SELECT id, nama FROM sekolah ORDER BY nama')->fetchAll(); }
 
 layout_head('admin-notifications', $user, 'Pengumuman & Notifikasi');
 ?>

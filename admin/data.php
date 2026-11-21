@@ -14,29 +14,35 @@ $user = require_role('admin', 'super_admin');
 $tab = $_GET['tab'] ?? 'asesmen';
 
 $asesmen = db()->prepare(
-    "SELECT a.*, u.nama, u.kode, c.nama AS kelas FROM assessments a
-     JOIN users u ON u.id = a.user_id LEFT JOIN classes c ON c.id = u.class_id
+    "SELECT a.*, a.skor_rata AS average_score, a.level_keseluruhan AS overall_level, u.nama, u.kode, c.nama AS kelas
+     FROM asesmen a
+     JOIN pengguna u ON u.id = a.id_pengguna LEFT JOIN kelas c ON c.id = u.id_kelas
      WHERE $scopeA ORDER BY a.dibuat DESC LIMIT 100"
 );
 $asesmen->execute($paramsA);
 $asesmen = $asesmen->fetchAll();
 
 $konseling = db()->prepare(
-    "SELECT k.*, u.nama, u.kode FROM counseling k JOIN users u ON u.id = k.user_id
+    "SELECT k.*, u.nama, u.kode FROM konseling k JOIN pengguna u ON u.id = k.id_pengguna
      WHERE $scopeK ORDER BY k.dibuat DESC LIMIT 100"
 );
 $konseling->execute($paramsK);
 $konseling = $konseling->fetchAll();
 
 $cards = db()->prepare(
-    "SELECT * FROM peer_cards WHERE $scopeP ORDER BY dibuat DESC LIMIT 100"
+    "SELECT id, id_pengguna, id_sekolah, nama_pengirim, nama_pengirim AS sender_name,
+            nama_penerima, nama_penerima AS target_name, pesan, pesan AS message,
+            kategori, kategori AS category, tema_warna, tema_warna AS color_theme,
+            jumlah_suka, jumlah_peluk, jumlah_tepuk, dibuat
+     FROM kartu_teman WHERE $scopeP ORDER BY dibuat DESC LIMIT 100"
 );
 $cards->execute($paramsP);
 $cards = $cards->fetchAll();
 
 $log = db()->prepare(
-    "SELECT l.*, u.nama FROM activity_log l LEFT JOIN users u ON u.id = l.user_id
-     WHERE $scopeL ORDER BY l.created_at DESC LIMIT 100"
+    "SELECT l.*, l.aksi AS action, l.dibuat AS created_at, u.nama
+     FROM log_aktivitas l LEFT JOIN pengguna u ON u.id = l.id_pengguna
+     WHERE $scopeL ORDER BY l.dibuat DESC LIMIT 100"
 );
 $log->execute($paramsL);
 $log = $log->fetchAll();

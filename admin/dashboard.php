@@ -6,8 +6,8 @@ require_once __DIR__ . '/../includes/layout.php';
 set_subfolder_depth();
 
 $user = require_role('admin', 'super_admin');
-$sid = $user['school_id'];
-$isSuper = $user['role'] === 'super_admin';
+$sid = $user['id_sekolah'] ?? $user['school_id'];
+$isSuper = ($user['peran'] ?? $user['role']) === 'super_admin';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $kode = next_kode($role);
                 $roleForSchool = $role;
                 db()->prepare(
-                    'INSERT INTO users (kode, nama, email, password, role, school_id, class_id, nip, status)
+                    'INSERT INTO pengguna (kode, nama, email, kata_sandi, peran, id_sekolah, id_kelas, nip, status)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, "Aktif")'
                 )->execute([$kode, $nama, $email, password_hash($pass, PASSWORD_DEFAULT), $roleForSchool, $targetSchool, $classId, $nip]);
                 log_activity('user_create', $email . ' role=' . $role);
@@ -52,10 +52,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'toggle') {
         $id = (int) ($_POST['id'] ?? 0);
-        $scopeSql = $isSuper ? '1=1' : 'school_id = :sid';
+        $scopeSql = $isSuper ? '1=1' : 'id_sekolah = :sid';
         $params = [':id' => $id];
         if (!$isSuper) { $params[':sid'] = $sid; }
-        db()->prepare("UPDATE users SET status = IF(status='Aktif','Nonaktif','Aktif') WHERE id=:id AND $scopeSql AND id <> :self")
+        db()->prepare("UPDATE pengguna SET status = IF(status='Aktif','Nonaktif','Aktif') WHERE id=:id AND $scopeSql AND id <> :self")
             ->execute($params + [':self' => $user['id']]);
         log_activity('user_toggle', 'id=' . $id);
         flash('Status pengguna diperbarui.');
@@ -65,10 +65,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'delete') {
         $id = (int) ($_POST['id'] ?? 0);
         if ($id === $user['id']) { flash('Tidak bisa menghapus akun sendiri.', 'error'); redirect('admin/dashboard.php'); }
-        $scopeSql = $isSuper ? '1=1' : 'school_id = :sid';
+        $scopeSql = $isSuper ? '1=1' : 'id_sekolah = :sid';
         $params = [':id' => $id];
         if (!$isSuper) { $params[':sid'] = $sid; }
-        db()->prepare("DELETE FROM users WHERE id=:id AND $scopeSql")->execute($params);
+        db()->prepare("DELETE FROM pengguna WHERE id=:id AND $scopeSql")->execute($params);
         log_activity('user_delete', 'id=' . $id);
         flash('Pengguna dihapus.');
         redirect('admin/dashboard.php');
@@ -80,28 +80,28 @@ $filterRole = $_GET['role'] ?? '';
 $q = trim($_GET['q'] ?? '');
 $where = [];
 $params = [];
-if (!$isSuper) { $where[] = 'u.school_id = :sid'; $params[':sid'] = $sid; }
-if (in_array($filterRole, ['siswa','guru','admin','super_admin'], true)) { $where[] = 'u.role = :role'; $params[':role'] = $filterRole; }
+if (!$isSuper) { $where[] = 'u.id_sekolah = :sid'; $params[':sid'] = $sid; }
+if (in_array($filterRole, ['siswa','guru','admin','super_admin'], true)) { $where[] = 'u.peran = :role'; $params[':role'] = $filterRole; }
 if ($q !== '') { $where[] = '(u.nama LIKE :q OR u.email LIKE :q OR u.kode LIKE :q)'; $params[':q'] = '%' . $q . '%'; }
 $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
 $rows = db()->prepare(
-    "SELECT u.*, s.nama AS sekolah, c.nama AS kelas
-     FROM users u LEFT JOIN schools s ON s.id = u.school_id LEFT JOIN classes c ON c.id = u.class_id
-     $whereSql ORDER BY u.role, u.nama LIMIT 200"
+    "SELECT u.*, u.peran AS role, s.nama AS sekolah, c.nama AS kelas
+     FROM pengguna u LEFT JOIN sekolah s ON s.id = u.id_sekolah LEFT JOIN kelas c ON c.id = u.id_kelas
+     $whereSql ORDER BY u.peran, u.nama LIMIT 200"
 );
 $rows->execute($params);
 $rows = $rows->fetchAll();
 
 // Untuk form tambah: daftar kelas & sekolah
-$classes = db()->prepare('SELECT * FROM classes WHERE ' . ($isSuper ? '1=1' : 'school_id = :sid') . ' ORDER BY nama');
+$classes = db()->prepare('SELECT * FROM kelas WHERE ' . ($isSuper ? '1=1' : 'id_sekolah = :sid') . ' ORDER BY nama');
 $classes->execute($isSuper ? [] : [':sid' => $sid]);
 $classes = $classes->fetchAll();
 
 $schools = [];
-if ($isSuper) { $schools = db()->query('SELECT id, nama FROM schools ORDER BY nama')->fetchAll(); }
+if ($isSuper) { $schools = db()->query('SELECT id, nama FROM sekolah ORDER BY nama')->fetchAll(); }
 
-$stat = db()->prepare("SELECT role, COUNT(*) c FROM users WHERE " . ($isSuper ? '1=1' : 'school_id = :sid') . " GROUP BY role");
+$stat = db()->prepare("SELECT peran AS role, COUNT(*) c FROM pengguna WHERE " . ($isSuper ? '1=1' : 'id_sekolah = :sid') . " GROUP BY peran");
 $stat->execute($isSuper ? [] : [':sid' => $sid]);
 $stats = ['siswa'=>0,'guru'=>0,'admin'=>0,'super_admin'=>0];
 foreach ($stat->fetchAll() as $s) { $stats[$s['role']] = (int) $s['c']; }

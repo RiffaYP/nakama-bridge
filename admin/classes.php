@@ -6,8 +6,8 @@ require_once __DIR__ . '/../includes/layout.php';
 set_subfolder_depth();
 
 $user = require_role('admin', 'super_admin');
-$sid = $user['school_id'];
-$isSuper = $user['role'] === 'super_admin';
+$sid = $user['id_sekolah'] ?? $user['school_id'];
+$isSuper = ($user['peran'] ?? $user['role']) === 'super_admin';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Kode dan nama kelas wajib diisi.', 'error');
         } else {
             try {
-                db()->prepare('INSERT INTO classes (school_id, kode, nama, tingkat, wali_kelas, kapasitas) VALUES (?, ?, ?, ?, ?, ?)')
+                db()->prepare('INSERT INTO kelas (id_sekolah, kode, nama, tingkat, wali_kelas, kapasitas) VALUES (?, ?, ?, ?, ?, ?)')
                     ->execute([$targetSchool, $kode, $nama, $tingkat, $wali, $kap]);
                 log_activity('class_create', $kode);
                 flash('Kelas ditambahkan.');
@@ -37,10 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'delete') {
         $id = (int) ($_POST['id'] ?? 0);
-        $scopeSql = $isSuper ? '1=1' : 'school_id = :sid';
+        $scopeSql = $isSuper ? '1=1' : 'id_sekolah = :sid';
         $params = [':id' => $id];
         if (!$isSuper) { $params[':sid'] = $sid; }
-        db()->prepare("DELETE FROM classes WHERE id=:id AND $scopeSql")->execute($params);
+        db()->prepare("DELETE FROM kelas WHERE id=:id AND $scopeSql")->execute($params);
         log_activity('class_delete', 'id=' . $id);
         flash('Kelas dihapus.');
         redirect('admin/classes.php');
@@ -49,16 +49,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $rows = db()->prepare(
     "SELECT c.*, s.nama AS sekolah,
-       (SELECT COUNT(*) FROM users u WHERE u.class_id = c.id) jml_siswa
-     FROM classes c JOIN schools s ON s.id = c.school_id
-     WHERE " . ($isSuper ? '1=1' : 'c.school_id = :sid') . "
+       (SELECT COUNT(*) FROM pengguna u WHERE u.id_kelas = c.id) jml_siswa
+     FROM kelas c JOIN sekolah s ON s.id = c.id_sekolah
+     WHERE " . ($isSuper ? '1=1' : 'c.id_sekolah = :sid') . "
      ORDER BY s.nama, c.nama"
 );
 $rows->execute($isSuper ? [] : [':sid' => $sid]);
 $rows = $rows->fetchAll();
 
 $schools = [];
-if ($isSuper) { $schools = db()->query('SELECT id, nama FROM schools ORDER BY nama')->fetchAll(); }
+if ($isSuper) { $schools = db()->query('SELECT id, nama FROM sekolah ORDER BY nama')->fetchAll(); }
 
 layout_head('admin-classes', $user, 'Jumlah Kelas');
 ?>

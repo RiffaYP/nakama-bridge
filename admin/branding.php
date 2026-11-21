@@ -6,32 +6,44 @@ require_once __DIR__ . '/../includes/layout.php';
 set_subfolder_depth();
 
 $user = require_role('admin', 'super_admin');
-$sid = $user['school_id'];
-$isSuper = $user['role'] === 'super_admin';
+$sid = $user['id_sekolah'] ?? $user['school_id'];
+$isSuper = ($user['peran'] ?? $user['role']) === 'super_admin';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $targetSchool = $isSuper && isset($_POST['school_id']) ? (int) $_POST['school_id'] : $sid;
-    $fields = ['portal_name','subtitle','header_dept','institution_name','address','phone','email','principal_name','principal_nip','academic_year','footer_text'];
-    $vals = [];
-    foreach ($fields as $f) { $vals[$f] = trim($_POST[$f] ?? ''); }
+    $fieldsMap = [
+        'nama_portal'    => trim($_POST['portal_name'] ?? ''),
+        'subjudul'       => trim($_POST['subtitle'] ?? ''),
+        'dinas_induk'    => trim($_POST['header_dept'] ?? ''),
+        'nama_institusi' => trim($_POST['institution_name'] ?? ''),
+        'alamat'         => trim($_POST['address'] ?? ''),
+        'telepon'        => trim($_POST['phone'] ?? ''),
+        'email'          => trim($_POST['email'] ?? ''),
+        'nama_kepala'    => trim($_POST['principal_name'] ?? ''),
+        'nip_kepala'     => trim($_POST['principal_nip'] ?? ''),
+        'tahun_ajaran'   => trim($_POST['academic_year'] ?? ''),
+        'teks_kaki'      => trim($_POST['footer_text'] ?? ''),
+    ];
 
-    $exists = db()->prepare('SELECT 1 FROM branding WHERE school_id = ?');
+    $exists = db()->prepare('SELECT 1 FROM identitas_sekolah WHERE id_sekolah = ?');
     $exists->execute([$targetSchool]);
     if ($exists->fetchColumn()) {
-        $set = implode(', ', array_map(fn($f) => "$f = :$f", $fields));
-        $vals[':school_id'] = $targetSchool;
-        db()->prepare("UPDATE branding SET $set WHERE school_id = :school_id")->execute($vals);
+        $set = implode(', ', array_map(fn($f) => "$f = :$f", array_keys($fieldsMap)));
+        $params = $fieldsMap;
+        $params['id_sekolah'] = $targetSchool;
+        db()->prepare("UPDATE identitas_sekolah SET $set WHERE id_sekolah = :id_sekolah")->execute($params);
     } else {
-        $cols = array_merge(['school_id'], $fields);
+        $cols = array_merge(['id_sekolah'], array_keys($fieldsMap));
         $ph = array_map(fn($c) => ':' . $c, $cols);
-        $vals[':school_id'] = $targetSchool;
-        db()->prepare('INSERT INTO branding (' . implode(',', $cols) . ') VALUES (' . implode(',', $ph) . ')')->execute($vals);
+        $params = $fieldsMap;
+        $params['id_sekolah'] = $targetSchool;
+        db()->prepare('INSERT INTO identitas_sekolah (' . implode(',', $cols) . ') VALUES (' . implode(',', $ph) . ')')->execute($params);
     }
 
-    // Sinkron identitas kepala sekolah ke tabel schools juga
-    db()->prepare('UPDATE schools SET kepala_nama = ?, kepala_nip = ? WHERE id = ?')
-        ->execute([$vals['principal_name'], $vals['principal_nip'], $targetSchool]);
+    // Sinkron identitas kepala sekolah ke tabel sekolah juga
+    db()->prepare('UPDATE sekolah SET kepala_nama = ?, kepala_nip = ? WHERE id = ?')
+        ->execute([$fieldsMap['nama_kepala'], $fieldsMap['nip_kepala'], $targetSchool]);
 
     log_activity('branding_update', 'school=' . $targetSchool);
     flash('Branding & laporan diperbarui.');
@@ -40,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Muat branding (super admin bisa pilih sekolah via query)
 $editSchool = $isSuper && isset($_GET['school']) ? (int) $_GET['school'] : $sid;
-$st = db()->prepare('SELECT * FROM branding WHERE school_id = ?');
+$st = db()->prepare('SELECT id_sekolah, nama_portal, nama_portal AS portal_name, subjudul, subjudul AS subtitle, dinas_induk, dinas_induk AS header_dept, nama_institusi, nama_institusi AS institution_name, alamat, alamat AS address, telepon, telepon AS phone, email, nama_kepala, nama_kepala AS principal_name, nip_kepala, nip_kepala AS principal_nip, tahun_ajaran, tahun_ajaran AS academic_year, teks_kaki, teks_kaki AS footer_text FROM identitas_sekolah WHERE id_sekolah = ?');
 $st->execute([$editSchool ?: 0]);
 $b = $st->fetch() ?: [
     'portal_name' => 'NAKAMA BRIDGE', 'subtitle' => 'Sistem Informasi Layanan Bimbingan & Konseling Sekolah',
@@ -48,7 +60,7 @@ $b = $st->fetch() ?: [
     'principal_name' => '', 'principal_nip' => '', 'academic_year' => '', 'footer_text' => '',
 ];
 $schools = [];
-if ($isSuper) { $schools = db()->query('SELECT id, nama FROM schools ORDER BY nama')->fetchAll(); }
+if ($isSuper) { $schools = db()->query('SELECT id, nama FROM sekolah ORDER BY nama')->fetchAll(); }
 
 layout_head('admin-branding', $user, 'Laporan & Branding');
 ?>
