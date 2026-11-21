@@ -555,8 +555,13 @@ tbody tr.row-active td { background: #eef6f1; }
 .auth-card .brand-big { text-align: center; margin-bottom: 1.2rem; }
 .auth-card .brand-big .logo { display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: var(--emas); color: var(--hijau-900); font-weight: 800; font-size: 1.2rem; }
 .auth-card h1 { font-size: 1.3rem; margin-top: .6rem; }
-.auth-tabs { display: flex; gap: .4rem; margin: 1rem 0; background: #f1f5f1; padding: .3rem; border-radius: 12px; }
-.auth-tab { flex: 1; text-align: center; padding: .5rem; border-radius: 9px; font-size: .82rem; font-weight: 700; color: var(--teks-soft); cursor: pointer; border: none; background: none; text-decoration: none; display: block; }
+.auth-tabs { display: flex; align-items: stretch; gap: .4rem; margin: 1rem 0; background: #f1f5f1; padding: .3rem; border-radius: 12px; }
+.auth-tab {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: .5rem .35rem; border-radius: 9px;
+  font-size: .82rem; font-weight: 700; line-height: 1.25;
+  color: var(--teks-soft); cursor: pointer; border: none; background: none; text-decoration: none;
+}
 .auth-tab:hover { color: var(--hijau-700); text-decoration: none; }
 .auth-tab.active { background: var(--hijau-700); color: #fff; }
 
@@ -576,7 +581,8 @@ tbody tr.row-active td { background: #eef6f1; }
 .likert { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-top: .5rem; }
 .likert input { position: absolute; opacity: 0; width: 0; height: 0; }
 .likert label {
-  display: block; text-align: center; padding: .5rem .2rem; margin: 0;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: .5rem .25rem; margin: 0; line-height: 1.25;
   border: 1px solid var(--garis); border-radius: 9px; cursor: pointer;
   font-size: .75rem; font-weight: 700; color: var(--teks-soft); transition: .12s;
 }
