@@ -60,7 +60,7 @@ $renderKonselingModal = static function () use ($rec, &$closeUrl, $STATUSES, &$p
             <div>
                 <h2 id="konselingModalTitle">Kelola Permohonan Konseling</h2>
                 <div class="modal-head-sub">
-                    <?= e($rec['nama']) ?> (<?= e($rec['kode']) ?>) &middot; <?= e($rec['kelas'] ?? '-') ?> &middot; <?= e($rec['dibuat']) ?>
+                    <?= e($rec['nama']) ?> (<?= e($rec['kode']) ?>) &middot; <?= e($rec['kelas'] ?? '-') ?> &middot; <?= e(format_datetime_text($rec['dibuat'])) ?>
                 </div>
             </div>
             <a href="<?= e($closeUrl) ?>" class="modal-x" data-close-modal aria-label="Tutup modal">
@@ -168,8 +168,11 @@ layout_head('guru-konseling', $user, 'Jadwal Konseling');
                 $editHref = 'konseling.php?' . http_build_query($page > 1 ? ['page' => $page, 'edit' => (int) $r['id']] : ['edit' => (int) $r['id']]);
             ?>
                 <tr class="<?= $isActive ? 'row-active' : '' ?>">
-                    <td><?= e($r['dibuat']) ?></td>
-                    <td><?= e($r['nama']) ?> <small style="color:var(--teks-soft)">(<?= e($r['kelas'] ?? '-') ?>)</small></td>
+                    <td><?= format_datetime_cell($r['dibuat']) ?></td>
+                    <td>
+                        <div class="cell-main"><?= e($r['nama']) ?></div>
+                        <div class="cell-sub cell-nowrap"><?= e($r['kode']) ?><?= !empty($r['kelas']) ? ' &middot; ' . e($r['kelas']) : '' ?></div>
+                    </td>
                     <td><?= e($r['topik']) ?></td>
                     <td><span class="badge <?= str_contains($r['urgensi'], 'Mendesak') ? 'badge-high' : 'badge-muted' ?>"><?= e($r['urgensi']) ?></span></td>
                     <td><span class="badge <?= $r['status'] === 'Selesai' ? 'badge-low' : ($r['status'] === 'Ditolak' ? 'badge-high' : 'badge-info') ?>"><?= e($r['status']) ?></span></td>
