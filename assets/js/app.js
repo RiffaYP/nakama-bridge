@@ -285,8 +285,8 @@
       picked = null;
       if (prog) prog.textContent = "Kasus " + (idx + 1) + " dari " + kasus.length;
       var html = '<h4 style="margin-top:.8rem">' + k.title + '</h4>' +
-        '<p style="font-size:.85rem;color:var(--teks-soft);background:#f8faf8;border:1px solid var(--garis);padding:.8rem;border-radius:10px;margin-top:.5rem">' + k.context + '</p>' +
-        '<p style="font-size:.82rem;font-weight:700;margin-top:.8rem">Pilih respons yang dinilai paling tepat:</p>';
+        '<p class="simulasi-ctx">' + k.context + '</p>' +
+        '<p style="font-size:.82rem;font-weight:700;margin-top:.85rem">Pilih respons yang dinilai paling tepat:</p>';
       k.options.forEach(function (o, i) {
         html += '<div class="simulasi-opt" data-i="' + i + '">' +
           '<span class="opt-type">' + o.type + '</span>' +

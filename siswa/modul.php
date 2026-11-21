@@ -52,14 +52,18 @@ $commitments = db()->prepare('SELECT * FROM komitmen WHERE id_pengguna = ? ORDER
 $commitments->execute([$user['id']]);
 $commitments = $commitments->fetchAll();
 
+$cbtHistory = db()->prepare("SELECT id, catatan, dibuat FROM kemajuan WHERE id_pengguna = ? AND jenis = 'modul' AND id_referensi LIKE 'cbt-%' ORDER BY dibuat DESC LIMIT 10");
+$cbtHistory->execute([$user['id']]);
+$cbtHistory = $cbtHistory->fetchAll();
+
 $tab = $_GET['tab'] ?? 'asertif';
 if (!in_array($tab, ['asertif', 'cbt', 'greenflags', 'upstander'], true)) $tab = 'asertif';
 
 $tabs = [
-    'asertif'    => 'Modul 1: Komunikasi Asertif',
-    'cbt'        => 'Modul 2: Reframing Kognitif & Napas 4-7-8',
-    'greenflags' => 'Modul 3: Indikator Relasi Sehat',
-    'upstander'  => 'Modul 4: Sikap Suportif Anti-Perundungan',
+    'asertif'    => ['Modul 01', 'Komunikasi Asertif'],
+    'cbt'        => ['Modul 02', 'Reframing & Napas'],
+    'greenflags' => ['Modul 03', 'Relasi Sehat'],
+    'upstander'  => ['Modul 04', 'Sikap Suportif'],
 ];
 
 layout_head('modul', $user, 'Modul Pertemanan');
@@ -67,10 +71,13 @@ layout_head('modul', $user, 'Modul Pertemanan');
 <div class="card">
     <div class="section-eyebrow">Ruang Edukasi &amp; Latihan Mandiri</div>
     <h2 class="page-title">Modul Keterampilan Pertemanan dan Pengelolaan Diri</h2>
-    <p style="color:var(--teks-soft);font-size:.9rem;margin-top:.4rem">Pengembangan ketegasan sosial yang sehat, pengelolaan kecemasan, serta pembentukan relasi sebaya yang suportif.</p>
-    <div class="modul-tabs">
-        <?php foreach ($tabs as $key => $label): ?>
-            <a href="modul.php?tab=<?= $key ?>" class="modul-tab<?= $tab === $key ? ' active' : '' ?>"><?= e($label) ?></a>
+    <p class="modul-lead" style="margin-top:.4rem">Pengembangan ketegasan sosial yang sehat, pengelolaan kecemasan, serta pembentukan relasi sebaya yang suportif.</p>
+    <div class="modul-tabs" role="tablist" aria-label="Pilih modul pertemanan">
+        <?php foreach ($tabs as $key => [$no, $judul]): ?>
+            <a href="modul.php?tab=<?= $key ?>" class="modul-tab<?= $tab === $key ? ' active' : '' ?>" role="tab" aria-selected="<?= $tab === $key ? 'true' : 'false' ?>">
+                <span class="modul-tab-no"><?= e($no) ?></span>
+                <span class="modul-tab-title"><?= e($judul) ?></span>
+            </a>
         <?php endforeach; ?>
     </div>
 </div>
@@ -78,12 +85,24 @@ layout_head('modul', $user, 'Modul Pertemanan');
 <?php if ($tab === 'asertif'): ?>
 <div class="card">
     <div class="section-eyebrow">Formula 3 Langkah Komunikasi Asertif</div>
-    <h3 style="margin:.2rem 0 .3rem">Menolak Ajakan Negatif Secara Santun Tanpa Merusak Relasi</h3>
-    <p style="font-size:.88rem;color:var(--teks-soft)">Komunikasi asertif berbeda dengan sikap agresif maupun pasif. Asertif berarti menyampaikan batasan pribadi secara jujur, jelas, dan tetap menghormati hak lawan bicara.</p>
+    <h3 class="modul-heading">Menolak Ajakan Negatif Secara Santun Tanpa Merusak Relasi</h3>
+    <p class="modul-lead">Komunikasi asertif berbeda dengan sikap agresif maupun pasif. Asertif berarti menyampaikan batasan pribadi secara jujur, jelas, dan tetap menghormati hak lawan bicara.</p>
     <div class="grid grid-3" style="margin-top:1rem">
-        <div class="mini-card"><strong>Langkah 1: Saya Memahami</strong><p>Berikan pengakuan terhadap maksud atau ajakan teman agar tidak terkesan menolak secara defensif.</p></div>
-        <div class="mini-card"><strong>Langkah 2: Kondisi / Kebutuhan</strong><p>Sampaikan alasan atau prioritas pribadi secara jujur dan ringkas.</p></div>
-        <div class="mini-card"><strong>Langkah 3: Solusi Alternatif</strong><p>Tawarkan alternatif waktu atau aktivitas lain yang lebih sesuai bagi kedua pihak.</p></div>
+        <div class="step-card">
+            <div class="step-no">Langkah 01</div>
+            <strong>Saya Memahami</strong>
+            <p>Berikan pengakuan terhadap maksud atau ajakan teman agar tidak terkesan menolak secara defensif.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-no">Langkah 02</div>
+            <strong>Kondisi &amp; Kebutuhan</strong>
+            <p>Sampaikan alasan atau prioritas pribadi secara jujur dan ringkas.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-no">Langkah 03</div>
+            <strong>Solusi Alternatif</strong>
+            <p>Tawarkan alternatif waktu atau aktivitas lain yang lebih sesuai bagi kedua pihak.</p>
+        </div>
     </div>
 </div>
 
@@ -119,18 +138,18 @@ layout_head('modul', $user, 'Modul Pertemanan');
     <form method="post" style="margin-bottom:.8rem">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="komitmen">
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-            <input name="isi" placeholder="Komitmen kecil untuk minggu ini..." required style="flex:1;min-width:200px">
+        <div class="komitmen-form">
+            <input name="isi" placeholder="Komitmen kecil untuk minggu ini..." required>
             <button class="btn" type="submit">Tambah</button>
         </div>
     </form>
     <?php if (!$commitments): ?>
-        <p style="color:var(--teks-soft)">Belum ada komitmen.</p>
+        <p style="color:var(--teks-soft);font-size:.86rem">Belum ada komitmen yang dicatat.</p>
     <?php else: ?>
-        <ul style="list-style:none">
+        <ul class="komitmen-list">
             <?php foreach ($commitments as $c): ?>
-                <li style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem 0;border-bottom:1px solid var(--garis);flex-wrap:wrap">
-                    <span style="<?= $c['status'] === 'selesai' ? 'text-decoration:line-through;color:var(--teks-soft)' : '' ?>"><?= e($c['isi']) ?></span>
+                <li>
+                    <span class="<?= $c['status'] === 'selesai' ? 'is-done' : '' ?>"><?= e($c['isi']) ?></span>
                     <?php if ($c['status'] !== 'selesai'): ?>
                         <form method="post">
                             <?= csrf_field() ?>
@@ -148,8 +167,8 @@ layout_head('modul', $user, 'Modul Pertemanan');
 <?php elseif ($tab === 'cbt'): ?>
 <div class="card">
     <div class="section-eyebrow">Pendekatan Kognitif-Perilaku (CBT)</div>
-    <h3 style="margin:.2rem 0 .3rem">Restrukturisasi Kognitif: Mengelola Pikiran Otomatis Negatif</h3>
-    <p style="font-size:.88rem;color:var(--teks-soft)">Kecemasan sosial kerap dipicu oleh penafsiran pikiran yang belum tentu sesuai kenyataan. Berikut contoh pembalikan pikiran (reframing) menuju sudut pandang yang lebih rasional.</p>
+    <h3 class="modul-heading">Restrukturisasi Kognitif: Mengelola Pikiran Otomatis Negatif</h3>
+    <p class="modul-lead">Kecemasan sosial kerap dipicu oleh penafsiran pikiran yang belum tentu sesuai kenyataan. Berikut contoh pembalikan pikiran (reframing) menuju sudut pandang yang lebih rasional.</p>
     <div class="grid grid-3" style="margin-top:1rem">
         <?php
         $contoh = [
@@ -158,49 +177,75 @@ layout_head('modul', $user, 'Modul Pertemanan');
             ['"Karena kemarin ajakan saya ditolak, berarti mereka tidak menyukaiku."', 'Personalization', '"Penolakan terhadap satu ajakan belum tentu berarti tidak suka; bisa jadi karena kesibukan masing-masing. Saya tetap dapat membangun relasi yang sehat."'],
         ];
         foreach ($contoh as [$neg, $dist, $pos]): ?>
-            <div class="mini-card">
-                <div style="font-size:.72rem;color:var(--merah);font-weight:700">Pikiran Negatif</div>
-                <p style="font-style:italic;margin:.2rem 0"><?= e($neg) ?></p>
-                <div style="font-size:.72rem;color:var(--teks-soft);font-weight:700;margin-top:.4rem">Distorsi: <?= e($dist) ?></div>
-                <div style="font-size:.72rem;color:var(--hijau-700);font-weight:700;margin-top:.4rem">Reframing Rasional</div>
-                <p style="margin:.2rem 0"><?= e($pos) ?></p>
+            <div class="cbt-card">
+                <div class="cbt-neg">
+                    <div class="cbt-head">
+                        <span class="cbt-lbl cbt-lbl-neg">Pikiran Otomatis</span>
+                        <span class="cbt-dist"><?= e($dist) ?></span>
+                    </div>
+                    <p><?= e($neg) ?></p>
+                </div>
+                <div class="cbt-pos">
+                    <div class="cbt-lbl cbt-lbl-pos">Reframing Rasional</div>
+                    <p><?= e($pos) ?></p>
+                </div>
             </div>
         <?php endforeach; ?>
     </div>
 </div>
 
-<div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:center">
+<div class="card breath-card">
     <div class="breath">
         <div class="ring" id="breathRing"><div class="num" id="breathNum">4</div></div>
         <div class="phase" id="breathPhase">Tarik Napas (4d)</div>
         <button class="btn btn-gold" id="breathStart" style="margin-top:.8rem">Mulai Latihan Napas</button>
     </div>
     <div>
-        <h3>Latihan Napas 4-7-8</h3>
-        <p style="font-size:.85rem;color:var(--teks-soft)">Tarik napas 4 detik, tahan 7 detik, hembuskan perlahan 8 detik. Ulangi beberapa siklus untuk menenangkan sistem saraf sebelum menghadapi situasi sosial.</p>
+        <div class="section-eyebrow">Relaksasi Pernapasan</div>
+        <h3 class="modul-heading">Latihan Napas 4-7-8</h3>
+        <p class="modul-lead">Tarik napas perlahan selama 4 detik, tahan selama 7 detik, lalu hembuskan perlahan selama 8 detik. Ulangi beberapa siklus untuk menenangkan sistem saraf sebelum menghadapi situasi sosial.</p>
     </div>
 </div>
 
 <div class="card">
     <h2>Kartu Reframing Saya</h2>
+    <p class="modul-lead" style="margin-bottom:.6rem">Latih diri mengenali pikiran cemas yang muncul, uji dengan fakta nyata, lalu susun kalimat pengganti yang lebih objektif.</p>
     <form method="post">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="cbt">
-        <label>Pikiran Otomatis</label>
-        <textarea name="pikiran" required placeholder='mis. "Kalau aku salah bicara, semua orang menganggapku aneh."'></textarea>
-        <label>Bukti Nyata yang Membantah</label>
-        <textarea name="fakta" required placeholder="Fakta apa yang sebenarnya terjadi?"></textarea>
-        <label>Kalimat Alternatif yang Menenangkan</label>
-        <textarea name="alternatif" required placeholder='mis. "Wajar gugup, dan teman-teman tetap menerimaku."'></textarea>
+        <label for="cbt_pikiran">Pikiran Otomatis</label>
+        <textarea id="cbt_pikiran" name="pikiran" required placeholder='mis. "Kalau aku salah bicara, semua orang menganggapku aneh."'></textarea>
+        <label for="cbt_fakta">Bukti Nyata yang Membantah</label>
+        <textarea id="cbt_fakta" name="fakta" required placeholder="Fakta apa yang sebenarnya terjadi?"></textarea>
+        <label for="cbt_alternatif">Kalimat Alternatif yang Menenangkan</label>
+        <textarea id="cbt_alternatif" name="alternatif" required placeholder='mis. "Wajar gugup, dan teman-teman tetap menerimaku."'></textarea>
         <button class="btn" type="submit" style="margin-top:.8rem">Simpan Reframing</button>
     </form>
+
+    <?php if ($cbtHistory): ?>
+        <div style="margin-top:1.4rem;padding-top:1.1rem;border-top:1px solid var(--garis)">
+            <h3 style="margin:0 0 .7rem">Riwayat Kartu Reframing</h3>
+            <div class="cbt-history">
+                <?php foreach ($cbtHistory as $ch):
+                    $lines = preg_split('/\r?\n/', (string) ($ch['catatan'] ?? ''));
+                ?>
+                    <div class="cbt-history-item">
+                        <div class="cbt-history-date"><?= e(format_datetime_text($ch['dibuat'])) ?></div>
+                        <?php foreach ($lines as $ln): if (trim($ln) === '') continue; ?>
+                            <p><?= e($ln) ?></p>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endif; ?>
 </div>
 
 <?php elseif ($tab === 'greenflags'): ?>
 <div class="card">
     <div class="section-eyebrow">Pedoman Evaluasi Relasi Sebaya</div>
-    <h3 style="margin:.2rem 0 .3rem">Indikator Pertemanan Sehat dan Tekanan Sebaya Negatif</h3>
-    <p style="font-size:.88rem;color:var(--teks-soft)">Pertemanan yang sehat dibangun di atas penghargaan terhadap batasan diri dan dukungan timbal balik yang konstruktif.</p>
+    <h3 class="modul-heading">Indikator Pertemanan Sehat dan Tekanan Sebaya Negatif</h3>
+    <p class="modul-lead">Pertemanan yang sehat dibangun di atas penghargaan terhadap batasan diri dan dukungan timbal balik yang konstruktif.</p>
 </div>
 <div class="grid grid-2">
     <div class="card" style="border-left:3px solid #185742;margin:0">
@@ -225,9 +270,9 @@ layout_head('modul', $user, 'Modul Pertemanan');
 
 <?php else: ?>
 <div class="card" style="background:linear-gradient(135deg,#0f5132,#0b3b24);color:#fff;border:none">
-    <div style="font-size:11px;font-weight:700;color:var(--emas);text-transform:uppercase;letter-spacing:.5px">Peran Pendukung Sebaya (Upstander)</div>
-    <h3 style="color:#fff;margin:.3rem 0">Pencegahan Perundungan melalui Kepedulian Aktif di Sekolah</h3>
-    <p style="color:rgba(209,250,229,.9);font-size:.88rem">Tindakan pengucilan atau perundungan di sekolah sering berlanjut karena pengamat memilih diam. Langkah intervensi yang aman dan santun dapat memutus rantai tekanan sosial tersebut.</p>
+    <div style="font-size:11px;font-weight:700;color:var(--emas);text-transform:uppercase;letter-spacing:.05em">Peran Pendukung Sebaya (Upstander)</div>
+    <h3 style="color:#fff;margin:.3rem 0 .45rem">Pencegahan Perundungan melalui Kepedulian Aktif di Sekolah</h3>
+    <p class="modul-lead" style="color:rgba(209,250,229,.92)">Tindakan pengucilan atau perundungan di sekolah sering berlanjut karena pengamat memilih diam. Langkah intervensi yang aman dan santun dapat memutus rantai tekanan sosial tersebut.</p>
 </div>
 <div class="grid grid-4">
     <?php
@@ -238,10 +283,10 @@ layout_head('modul', $user, 'Modul Pertemanan');
         ['04', 'Pelaporan Rahasia (Report)', 'Menggunakan formulir konseling privat untuk menyampaikan informasi kepada Guru BK secara aman.'],
     ];
     foreach ($langkah as [$no, $judul, $desc]): ?>
-        <div class="card mini-card" style="margin:0">
-            <div style="font-size:11px;font-weight:700;color:var(--hijau-700);text-transform:uppercase">Langkah <?= $no ?></div>
-            <strong style="display:block;margin:.25rem 0;font-size:.9rem"><?= e($judul) ?></strong>
-            <p style="font-size:.82rem;color:var(--teks-soft)"><?= e($desc) ?></p>
+        <div class="step-card">
+            <div class="step-no">Langkah <?= $no ?></div>
+            <strong><?= e($judul) ?></strong>
+            <p><?= e($desc) ?></p>
         </div>
     <?php endforeach; ?>
 </div>
