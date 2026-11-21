@@ -358,18 +358,28 @@ tbody tr:nth-child(even) td { background: #fafcfa; }
 tbody tr:hover td { background: var(--hijau-50); }
 .table-wrap { overflow-x: auto; }
 
-/* ========== Label status (kotak halus, tanpa titik/pill) ========== */
+/* ========== Label status (tipografi bersih, tanpa kotak/titik/pill) ========== */
 .badge {
-  display: inline-block; padding: .16rem .5rem; border-radius: 4px;
-  border: none; font-size: .74rem; font-weight: 600; line-height: 1.4;
+  display: inline; padding: 0; border-radius: 0;
+  border: none; background: transparent;
+  font-size: inherit; font-weight: 600; line-height: inherit;
   color: var(--teks); white-space: nowrap;
 }
-.badge-low    { background: #eaf3ee; color: #14532d; }
-.badge-mid    { background: #f6efe2; color: #78350f; }
-.badge-high   { background: #f7e9e9; color: #881313; }
-.badge-info   { background: #edf1f7; color: #1e3a5f; }
-.badge-gold   { background: #f6efe2; color: #78350f; }
-.badge-muted  { background: #eef1ef; color: #475569; }
+.badge-low    { color: #166534; }
+.badge-mid    { color: #9a5b08; }
+.badge-high   { color: #991b1b; }
+.badge-info   { color: #1e40af; }
+.badge-gold   { color: #9a5b08; }
+.badge-muted  { color: var(--teks-soft); }
+
+tbody tr.row-active td { background: #eef6f1; }
+.catatan-meta {
+  display: flex; flex-wrap: wrap; gap: .45rem 1.25rem;
+  margin: .2rem 0 1rem; padding: .7rem .9rem;
+  border-radius: 10px; background: #f8faf9; border: 1px solid var(--garis);
+  font-size: .82rem; color: var(--teks-soft);
+}
+.catatan-meta strong { color: var(--teks); font-weight: 600; }
 
 .meta-label {
   display: inline-block; font-size: .75rem; font-weight: 600;
