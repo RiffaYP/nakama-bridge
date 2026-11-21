@@ -471,4 +471,47 @@
     });
   });
 
+  /* ---- Tutup notifikasi flash (.alert-dismissible) ---- */
+  document.querySelectorAll(".alert-dismissible .alert-close").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var box = btn.closest(".alert-dismissible");
+      if (!box) return;
+      box.style.opacity = "0";
+      setTimeout(function () { box.remove(); }, 150);
+    });
+  });
+
+  /* ---- Modal form server-rendered (tutup instan tanpa reload via X / backdrop / Esc) ---- */
+  (function () {
+    var modal = document.querySelector(".modal.open[data-close-url]");
+    if (!modal) return;
+    document.body.style.overflow = "hidden";
+
+    function dismiss(ev) {
+      if (ev) ev.preventDefault();
+      modal.classList.remove("open");
+      document.body.style.overflow = "";
+      document.querySelectorAll("tr.row-active").forEach(function (tr) {
+        tr.classList.remove("row-active");
+        tr.querySelectorAll(".table-action .btn").forEach(function (b) {
+          b.classList.add("btn-ghost");
+        });
+      });
+      var cleanUrl = modal.getAttribute("data-close-url");
+      if (cleanUrl && window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", cleanUrl);
+      }
+    }
+
+    modal.querySelectorAll("[data-close-modal]").forEach(function (el) {
+      el.addEventListener("click", dismiss);
+    });
+    modal.addEventListener("click", function (ev) {
+      if (ev.target === modal) dismiss(ev);
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && modal.classList.contains("open")) dismiss(ev);
+    });
+  })();
+
 })();
