@@ -56,7 +56,7 @@ layout_head('beranda', $user, 'Beranda Portal');
         <div class="section-eyebrow">Hasil Asesmen Terakhir</div>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-top:.4rem">
             <div>
-                <div style="font-size:2rem;font-weight:800;color:var(--hijau-800);letter-spacing:-.02em;line-height:1">
+                <div style="font-size:2rem;font-weight:800;color:var(--hijau-800);letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums">
                     <?= number_format((float) $last['average_score'], 2) ?><span style="font-size:1rem;color:var(--teks-soft);font-weight:600"> / 4.00</span>
                 </div>
                 <div style="margin-top:.4rem">
