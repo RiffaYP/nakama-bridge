@@ -674,23 +674,42 @@ img, canvas, table, pre { max-width: 100%; }
 .peer-card.sage { border-top-color: #185742; background: #fbfdfb; }
 .peer-card.gold { border-top-color: #d97706; background: #fdfcf8; }
 .peer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; padding-bottom: .65rem; border-bottom: 1px solid #eef2ee; }
+.peer-head-right { display: inline-flex; align-items: center; gap: .38rem; flex-shrink: 0; }
+.peer-head-sep { color: #cbd5cb; font-size: .72rem; user-select: none; }
+.peer-del-form { display: inline-flex; margin: 0; }
+.peer-del-link {
+  background: none; border: none; padding: 0; font: inherit;
+  font-size: .72rem; font-weight: 600; color: var(--teks-soft);
+  cursor: pointer; transition: color .15s;
+}
+.peer-del-link:hover { color: #991b1b; text-decoration: underline; }
 .peer-card .from { font-size: .76rem; color: var(--teks-soft); line-height: 1.4; }
 .peer-card .from strong { color: var(--teks); font-weight: 600; }
 .peer-cat { font-size: .72rem; font-weight: 700; color: var(--hijau-700); letter-spacing: .02em; white-space: nowrap; flex-shrink: 0; }
 .peer-card.gold .peer-cat { color: #9a5b08; }
 .peer-card .msg { margin: .85rem 0 1rem; font-size: .9rem; line-height: 1.65; color: var(--teks); }
-.peer-card .react { display: flex; flex-wrap: wrap; gap: .45rem; padding-top: .7rem; border-top: 1px solid #eef2ee; }
-.peer-card .react form { display: inline-flex; margin: 0; }
+.peer-card .react {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .38rem; padding-top: .7rem; border-top: 1px solid #eef2ee;
+}
+.peer-card .react form { display: flex; margin: 0; min-width: 0; }
 .react button {
-  display: inline-flex; align-items: center; gap: .35rem;
+  width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .28rem;
   background: #ffffff; border: 1px solid var(--garis); border-radius: 8px;
-  padding: .34rem .68rem; font: inherit; font-size: .76rem; font-weight: 600;
+  padding: .34rem .35rem; font: inherit; font-size: .74rem; font-weight: 600;
   cursor: pointer; white-space: nowrap; color: var(--teks-soft);
   font-variant-numeric: tabular-nums; transition: background .15s, border-color .15s, color .15s, transform .12s;
 }
 .react button .ic { width: 13px; height: 13px; stroke-width: 2; }
 .react button:hover { background: var(--hijau-50); border-color: var(--hijau-500); color: var(--hijau-800); transform: translateY(-1px); }
 .react button:active { transform: translateY(0); }
+.react button.is-active { background: var(--hijau-50); border-color: var(--hijau-700); color: var(--hijau-800); }
+.react button.is-active:hover { background: #dcfce7; border-color: var(--hijau-800); }
+.react button.is-loading { opacity: .65; pointer-events: none; }
+@media (max-width: 380px) {
+  .peer-card .react { gap: .28rem; }
+  .react button { font-size: .7rem; padding: .34rem .22rem; gap: .22rem; }
+}
 
 /* ========== Cetak ========== */
 @media print {

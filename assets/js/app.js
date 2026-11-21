@@ -745,4 +745,42 @@
     });
   })();
 
+  /* ---- Kartu Dukungan: toggle reaksi 1x/akun via fetch tanpa reload ---- */
+  document.addEventListener("submit", function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest("form.peer-react-form") : null;
+    if (!form || !window.fetch) return;
+    ev.preventDefault();
+
+    var btn = form.querySelector("button[type='submit']");
+    if (!btn || btn.classList.contains("is-loading")) return;
+    btn.classList.add("is-loading");
+
+    fetch(form.getAttribute("action") || window.location.href, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-Requested-With": "fetch" },
+      body: new FormData(form)
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || !data.ok) { form.submit(); return; }
+        var isOn = !!data.active;
+        btn.classList.toggle("is-active", isOn);
+        btn.setAttribute("aria-pressed", isOn ? "true" : "false");
+        var lbl = btn.getAttribute("data-label") || "";
+        if (lbl) btn.setAttribute("title", (isOn ? "Batalkan " : "Beri ") + lbl);
+        var strong = btn.querySelector("strong");
+        if (strong && typeof data.count === "number") strong.textContent = String(data.count);
+      })
+      .catch(function () {
+        form.submit();
+      })
+      .finally(function () {
+        btn.classList.remove("is-loading");
+      });
+  });
+
 })();
