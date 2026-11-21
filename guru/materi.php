@@ -7,7 +7,8 @@ require_once __DIR__ . '/../includes/materials_data.php';
 set_subfolder_depth();
 
 $user = require_role('guru', 'admin', 'super_admin');
-$sid = $user['school_id'];
+$sid = $user['id_sekolah'] ?? $user['school_id'];
+$isSuper = ($user['peran'] ?? $user['role']) === 'super_admin';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -19,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $dur   = max(1, (int) ($_POST['duration'] ?? 5));
         $sum   = trim($_POST['summary'] ?? '');
         $ref   = trim($_POST['reference'] ?? '');
-        $schoolId = $user['role'] === 'super_admin' && isset($_POST['school_id']) ? (int) $_POST['school_id'] : $sid;
+        $schoolId = $isSuper && isset($_POST['school_id']) ? (int) $_POST['school_id'] : $sid;
         if ($title === '' || $sum === '' || !$schoolId) {
             flash('Judul dan ringkasan wajib diisi.', 'error');
         } else {
@@ -30,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]],
             ], JSON_UNESCAPED_UNICODE);
             db()->prepare(
-                'INSERT INTO materials (school_id, title, category, duration_min, summary, reference, is_core, sections_json)
+                'INSERT INTO materi (id_sekolah, judul, kategori, durasi_menit, ringkasan, referensi, inti, konten_json)
                  VALUES (?, ?, ?, ?, ?, ?, 0, ?)'
             )->execute([$schoolId, $title, $cat, $dur, $sum, $ref, $sections]);
             log_activity('material_create', $title);
@@ -41,19 +42,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'delete') {
         $id = (int) ($_POST['id'] ?? 0);
-        $scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'school_id = :sid';
+        $scopeSql = $isSuper ? '1=1' : 'id_sekolah = :sid';
         $params = [':id' => $id];
-        if ($user['role'] !== 'super_admin') { $params[':sid'] = $sid; }
-        db()->prepare("DELETE FROM materials WHERE id=:id AND is_core=0 AND $scopeSql")->execute($params);
+        if (!$isSuper) { $params[':sid'] = $sid; }
+        db()->prepare("DELETE FROM materi WHERE id=:id AND inti=0 AND $scopeSql")->execute($params);
         log_activity('material_delete', 'id=' . $id);
         flash('Materi dihapus.');
         redirect('guru/materi.php');
     }
 }
 
-$scopeSql = $user['role'] === 'super_admin' ? '1=1' : '(school_id = :sid OR school_id IS NULL)';
-$params = $user['role'] === 'super_admin' ? [] : [':sid' => $sid];
-$rows = db()->prepare("SELECT * FROM materials WHERE $scopeSql ORDER BY is_core DESC, id ASC");
+$scopeSql = $isSuper ? '1=1' : '(id_sekolah = :sid OR id_sekolah IS NULL)';
+$params = $isSuper ? [] : [':sid' => $sid];
+$rows = db()->prepare("SELECT id, id_sekolah, judul, judul AS title, kategori, kategori AS category, durasi_menit, durasi_menit AS duration_min, ringkasan, ringkasan AS summary, referensi, referensi AS reference, inti, inti AS is_core, konten_json, konten_json AS sections_json, pertanyaan_refleksi, tab_anjuran, dibuat FROM materi WHERE $scopeSql ORDER BY inti DESC, id ASC");
 $rows->execute($params);
 $allMats = $rows->fetchAll();
 
@@ -64,8 +65,9 @@ foreach ($core as $c) { $byTitle[$c['title']] = $c; }
 foreach ($allMats as &$m) {
     if ($m['is_core'] && empty($m['sections_json']) && isset($byTitle[$m['title']])) {
         $json = json_encode(['sections' => $byTitle[$m['title']]['sections'], 'quote' => $byTitle[$m['title']]['quote'] ?? null], JSON_UNESCAPED_UNICODE);
-        db()->prepare('UPDATE materials SET sections_json = ? WHERE id = ?')->execute([$json, $m['id']]);
+        db()->prepare('UPDATE materi SET konten_json = ? WHERE id = ?')->execute([$json, $m['id']]);
         $m['sections_json'] = $json;
+        $m['konten_json'] = $json;
     }
 }
 unset($m);
@@ -101,7 +103,7 @@ $materiHref = static function (?int $id, string $kat, string $q): string {
     return 'materi.php?' . http_build_query($p);
 };
 
-$navId = $user['role'] === 'guru' ? 'guru-materi' : 'admin-materi';
+$navId = ($user['peran'] ?? $user['role']) === 'guru' ? 'guru-materi' : 'admin-materi';
 $catList = ['Materi Sekolah','Dasar & Konsep','Keterampilan Pertemanan','Perspektif Islam','Etika & Privasi'];
 layout_head($navId, $user, 'Ruang Materi');
 ?>

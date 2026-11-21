@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Nama dan email wajib valid.', 'error');
         } else {
             try {
-                db()->prepare('UPDATE users SET nama=?, nip=?, unit=?, email=? WHERE id=?')
+                db()->prepare('UPDATE pengguna SET nama=?, nip=?, unit=?, email=? WHERE id=?')
                     ->execute([$nama, $nip, $unit, $email, $user['id']]);
                 $_SESSION['user']['nama'] = $nama;
                 $_SESSION['user']['email'] = $email;
@@ -33,15 +33,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'sandi') {
         $old = $_POST['old'] ?? '';
         $new = $_POST['new'] ?? '';
-        $st = db()->prepare('SELECT password FROM users WHERE id = ?');
+        $st = db()->prepare('SELECT kata_sandi FROM pengguna WHERE id = ?');
         $st->execute([$user['id']]);
         $hash = $st->fetchColumn();
-        if (!password_verify($old, $hash)) {
+        if (!password_verify($old, (string) $hash)) {
             flash('Kata sandi lama salah.', 'error');
         } elseif (strlen($new) < 6) {
             flash('Kata sandi baru minimal 6 karakter.', 'error');
         } else {
-            db()->prepare('UPDATE users SET password=? WHERE id=?')->execute([password_hash($new, PASSWORD_DEFAULT), $user['id']]);
+            db()->prepare('UPDATE pengguna SET kata_sandi=? WHERE id=?')->execute([password_hash($new, PASSWORD_DEFAULT), $user['id']]);
             log_activity('password_change');
             flash('Kata sandi diubah.');
         }
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('guru/profil.php');
 }
 
-$st = db()->prepare('SELECT u.*, s.nama AS sekolah FROM users u LEFT JOIN schools s ON s.id=u.school_id WHERE u.id=?');
+$st = db()->prepare('SELECT u.*, s.nama AS sekolah FROM pengguna u LEFT JOIN sekolah s ON s.id=u.id_sekolah WHERE u.id=?');
 $st->execute([$user['id']]);
 $me = $st->fetch();
 

@@ -6,30 +6,35 @@ require_once __DIR__ . '/../includes/layout.php';
 set_subfolder_depth();
 
 $user = require_role('guru', 'admin', 'super_admin');
-$sid = $user['school_id'];
+$sid = $user['id_sekolah'] ?? $user['school_id'];
+$isSuper = ($user['peran'] ?? $user['role']) === 'super_admin';
 
-$scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'u.school_id = :sid';
-$params = $user['role'] === 'super_admin' ? [] : [':sid' => $sid];
+$scopeSql = $isSuper ? '1=1' : 'u.id_sekolah = :sid';
+$params = $isSuper ? [] : [':sid' => $sid];
 
 $rows = db()->prepare(
-    "SELECT u.nama, u.kode, c.nama AS kelas, a.total_score, a.average_score, a.overall_level, a.status_layanan, a.dibuat
-     FROM users u
-     LEFT JOIN classes c ON c.id = u.class_id
-     LEFT JOIN assessments a ON a.user_id = u.id
-     WHERE u.role = 'siswa' AND $scopeSql
+    "SELECT u.nama, u.kode, c.nama AS kelas,
+            a.skor_total, a.skor_total AS total_score,
+            a.skor_rata, a.skor_rata AS average_score,
+            a.level_keseluruhan, a.level_keseluruhan AS overall_level,
+            a.status_layanan, a.dibuat
+     FROM pengguna u
+     LEFT JOIN kelas c ON c.id = u.id_kelas
+     LEFT JOIN asesmen a ON a.id_pengguna = u.id
+     WHERE u.peran = 'siswa' AND $scopeSql
      ORDER BY c.nama, u.nama, a.dibuat DESC"
 );
 $rows->execute($params);
 $rows = $rows->fetchAll();
 
 // Branding
-$brand = db()->prepare('SELECT * FROM branding WHERE school_id = ?');
+$brand = db()->prepare('SELECT id_sekolah, nama_portal, subjudul, dinas_induk, dinas_induk AS header_dept, nama_institusi, nama_institusi AS institution_name, alamat, alamat AS address, telepon, email, nama_kepala, nama_kepala AS principal_name, nip_kepala, nip_kepala AS principal_nip, tahun_ajaran, tahun_ajaran AS academic_year, teks_kaki, teks_kaki AS footer_text FROM identitas_sekolah WHERE id_sekolah = ?');
 $brand->execute([$sid ?: 0]);
 $b = $brand->fetch() ?: [];
-$school = db()->prepare('SELECT * FROM schools WHERE id = ?');
+$school = db()->prepare('SELECT * FROM sekolah WHERE id = ?');
 $school->execute([$sid ?: 0]);
 $sch = $school->fetch() ?: [];
-$guru = db()->prepare('SELECT nama, nip FROM users WHERE id = ?');
+$guru = db()->prepare('SELECT nama, nip FROM pengguna WHERE id = ?');
 $guru->execute([$user['id']]);
 $g = $guru->fetch();
 

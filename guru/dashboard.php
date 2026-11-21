@@ -7,11 +7,11 @@ require_once __DIR__ . '/../includes/assessment_data.php';
 set_subfolder_depth();
 
 $user = require_role('guru', 'admin', 'super_admin');
-$sid  = $user['school_id'];
-$isSuper = $user['role'] === 'super_admin';
+$sid  = $user['id_sekolah'] ?? $user['school_id'];
+$isSuper = ($user['peran'] ?? $user['role']) === 'super_admin';
 
 // Profil guru (nama, nip, unit) + nama sekolah
-$prof = db()->prepare('SELECT u.nama, u.nip, u.unit, u.email, s.nama AS sekolah FROM users u LEFT JOIN schools s ON s.id = u.school_id WHERE u.id = ?');
+$prof = db()->prepare('SELECT u.nama, u.nip, u.unit, u.email, s.nama AS sekolah FROM pengguna u LEFT JOIN sekolah s ON s.id = u.id_sekolah WHERE u.id = ?');
 $prof->execute([$user['id']]);
 $p = $prof->fetch() ?: [];
 $identitasLengkap = trim((string) ($p['nip'] ?? '')) !== '' && trim((string) ($p['sekolah'] ?? '')) !== '';
@@ -19,13 +19,13 @@ $initials = strtoupper(substr(preg_replace('/[^A-Za-z ]/', '', (string) ($p['nam
           . strtoupper(substr(strstr(preg_replace('/[^A-Za-z ]/', '', (string) ($p['nama'] ?? 'Konseling')), ' ') ?: '', 1, 1) ?: 'K');
 
 // --- Agregat asesmen per sekolah (atau global utk super admin) ---
-$scopeSql = $isSuper ? '1=1' : 'a.school_id = :sid';
+$scopeSql = $isSuper ? '1=1' : 'a.id_sekolah = :sid';
 $params = $isSuper ? [] : [':sid' => $sid];
 
 // 1 asesmen terbaru per siswa -> rata-rata sekolah
-$latestSql = "SELECT a.* FROM assessments a
-   JOIN (SELECT user_id, MAX(dibuat) md FROM assessments GROUP BY user_id) t
-     ON t.user_id = a.user_id AND t.md = a.dibuat
+$latestSql = "SELECT a.*, a.skor_rata AS average_score, a.level_keseluruhan AS overall_level FROM asesmen a
+   JOIN (SELECT id_pengguna, MAX(dibuat) md FROM asesmen GROUP BY id_pengguna) t
+     ON t.id_pengguna = a.id_pengguna AND t.md = a.dibuat
    WHERE $scopeSql";
 $latest = db()->prepare($latestSql);
 $latest->execute($params);
@@ -40,20 +40,20 @@ $dist = ['Rendah' => 0, 'Sedang' => 0, 'Tinggi' => 0];
 foreach ($latest as $r) { $dist[$r['overall_level']] = ($dist[$r['overall_level']] ?? 0) + 1; }
 
 // Permohonan konseling masuk
-$csl = db()->prepare("SELECT COUNT(*) FROM counseling WHERE " . ($isSuper ? '1=1' : 'school_id = :sid') . " AND status = 'Menunggu Verifikasi'");
+$csl = db()->prepare("SELECT COUNT(*) FROM konseling WHERE " . ($isSuper ? '1=1' : 'id_sekolah = :sid') . " AND status = 'Menunggu Verifikasi'");
 $csl->execute($params);
 $permohonan = (int) $csl->fetchColumn();
 
 // Rata-rata per indikator (dari asesmen terbaru tiap siswa)
 $indAvg = db()->prepare(
-    "SELECT i.id, i.nama, i.short_name,
+    "SELECT i.id, i.nama, i.nama_pendek AS short_name, i.nama_pendek,
             AVG(aa.skor) avg_skor
-     FROM assessment_answers aa
-     JOIN assessment_items ai ON ai.id = aa.item_id
-     JOIN indicators i ON i.id = ai.indicator_id
-     JOIN assessments a ON a.id = aa.assessment_id
-     JOIN (SELECT user_id, MAX(dibuat) md FROM assessments GROUP BY user_id) t
-        ON t.user_id = a.user_id AND t.md = a.dibuat
+     FROM jawaban_asesmen aa
+     JOIN butir_asesmen ai ON ai.id = aa.id_butir
+     JOIN indikator i ON i.id = ai.id_indikator
+     JOIN asesmen a ON a.id = aa.id_asesmen
+     JOIN (SELECT id_pengguna, MAX(dibuat) md FROM asesmen GROUP BY id_pengguna) t
+        ON t.id_pengguna = a.id_pengguna AND t.md = a.dibuat
      WHERE $scopeSql
      GROUP BY i.id ORDER BY i.id"
 );
@@ -61,7 +61,7 @@ $indAvg->execute($params);
 $indicators = $indAvg->fetchAll();
 
 // Jumlah total siswa (untuk label)
-$ns = db()->prepare("SELECT COUNT(*) FROM users WHERE role='siswa' AND " . ($isSuper ? '1=1' : 'school_id = :sid'));
+$ns = db()->prepare("SELECT COUNT(*) FROM pengguna WHERE peran='siswa' AND " . ($isSuper ? '1=1' : 'id_sekolah = :sid'));
 $ns->execute($params);
 $totalSiswa = (int) $ns->fetchColumn();
 

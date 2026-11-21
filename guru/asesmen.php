@@ -14,13 +14,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $catatan = trim($_POST['catatan_guru'] ?? '');
     $tindak  = trim($_POST['tindak_lanjut'] ?? '');
     $retPage = max(1, (int) ($_POST['page'] ?? 1));
-    $scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'school_id = :sid';
+    $isSuper = ($user['peran'] ?? $user['role']) === 'super_admin';
+    $sid     = $user['id_sekolah'] ?? $user['school_id'];
+    $scopeSql = $isSuper ? '1=1' : 'id_sekolah = :sid';
     $params = [':cat' => $catatan, ':tind' => $tindak, ':id' => $id];
-    if ($user['role'] !== 'super_admin') { $params[':sid'] = $user['school_id']; }
+    if (!$isSuper) { $params[':sid'] = $sid; }
     $statusSql = ($catatan !== '' || $tindak !== '')
         ? ", status_layanan = IF(status_layanan = 'Belum Diperiksa', 'Sudah Diperiksa', status_layanan)"
         : '';
-    db()->prepare("UPDATE assessments SET catatan_guru = :cat, tindak_lanjut = :tind{$statusSql} WHERE id = :id AND $scopeSql")
+    db()->prepare("UPDATE asesmen SET catatan_guru = :cat, tindak_lanjut = :tind{$statusSql} WHERE id = :id AND $scopeSql")
         ->execute($params);
     log_activity('assessment_followup', 'id=' . $id);
     flash('Catatan tindak lanjut disimpan.');
@@ -41,19 +43,19 @@ if ($editId > 0) {
     [$editScope, $editParams] = school_scope($user, 'a');
     $editParams[':id'] = $editId;
     $ed = db()->prepare(
-        "SELECT a.*, u.nama, u.kode, c.nama AS kelas
-         FROM assessments a
-         JOIN users u ON u.id = a.user_id
-         LEFT JOIN classes c ON c.id = u.class_id
+        "SELECT a.*, a.skor_rata AS average_score, a.level_keseluruhan AS overall_level, u.nama, u.kode, c.nama AS kelas
+         FROM asesmen a
+         JOIN pengguna u ON u.id = a.id_pengguna
+         LEFT JOIN kelas c ON c.id = u.id_kelas
          WHERE a.id = :id AND $editScope"
     );
     $ed->execute($editParams);
     $rec = $ed->fetch() ?: null;
     if ($rec) {
-        $ansSt = db()->prepare('SELECT item_id, skor FROM assessment_answers WHERE assessment_id = ?');
+        $ansSt = db()->prepare('SELECT id_butir AS item_id, id_butir, skor FROM jawaban_asesmen WHERE id_asesmen = ?');
         $ansSt->execute([$rec['id']]);
         foreach ($ansSt->fetchAll() as $ar) {
-            $ansMap[(int) $ar['item_id']] = (int) $ar['skor'];
+            $ansMap[(int) ($ar['id_butir'] ?? $ar['item_id'])] = (int) $ar['skor'];
         }
         $detailScores = $ansMap ? compute_assessment($ansMap) : null;
         $allItems = load_items();
@@ -166,7 +168,7 @@ if ($isModalPartial) {
 
 [$scopeSql, $scopeParams] = school_scope($user, 'a');
 
-$cntSt = db()->prepare("SELECT COUNT(*) FROM assessments a WHERE $scopeSql");
+$cntSt = db()->prepare("SELECT COUNT(*) FROM asesmen a WHERE $scopeSql");
 $cntSt->execute($scopeParams);
 $totalRows  = (int) $cntSt->fetchColumn();
 $totalPages = max(1, (int) ceil($totalRows / $perPage));
@@ -175,10 +177,10 @@ $offset     = ($page - 1) * $perPage;
 $closeUrl   = 'asesmen.php' . ($page > 1 ? '?page=' . $page : '');
 
 $stmt = db()->prepare(
-    "SELECT a.*, u.nama, u.kode, c.nama AS kelas
-     FROM assessments a
-     JOIN users u ON u.id = a.user_id
-     LEFT JOIN classes c ON c.id = u.class_id
+    "SELECT a.*, a.skor_rata AS average_score, a.level_keseluruhan AS overall_level, u.nama, u.kode, c.nama AS kelas
+     FROM asesmen a
+     JOIN pengguna u ON u.id = a.id_pengguna
+     LEFT JOIN kelas c ON c.id = u.id_kelas
      WHERE $scopeSql
      ORDER BY a.dibuat DESC
      LIMIT :lim OFFSET :off"

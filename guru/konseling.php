@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/layout.php';
 set_subfolder_depth();
 
 $user = require_role('guru', 'admin', 'super_admin');
-$sid  = $user['school_id'];
+$sid  = $user['id_sekolah'] ?? $user['school_id'];
 
 $STATUSES = ['Menunggu Verifikasi', 'Disetujui & Terjadwal', 'Sedang Berlangsung', 'Selesai', 'Ditolak'];
 
@@ -19,10 +19,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $cat     = trim($_POST['catatan_konselor'] ?? '');
     $retPage = max(1, (int) ($_POST['page'] ?? 1));
     if ($id && in_array($status, $STATUSES, true)) {
-        $scopeSql = $user['role'] === 'super_admin' ? '1=1' : 'school_id = :sid';
+        $isSuper = ($user['peran'] ?? $user['role']) === 'super_admin';
+        $scopeSql = $isSuper ? '1=1' : 'id_sekolah = :sid';
         $params = [':status' => $status, ':tgl' => $tgl ?: null, ':jam' => $jam, ':cat' => $cat, ':id' => $id];
-        if ($user['role'] !== 'super_admin') { $params[':sid'] = $sid; }
-        db()->prepare("UPDATE counseling SET status=:status, jadwal_tanggal=:tgl, jadwal_jam=:jam, catatan_konselor=:cat WHERE id=:id AND $scopeSql")
+        if (!$isSuper) { $params[':sid'] = $sid; }
+        db()->prepare("UPDATE konseling SET status=:status, jadwal_tanggal=:tgl, jadwal_jam=:jam, catatan_konselor=:cat WHERE id=:id AND $scopeSql")
             ->execute($params);
         log_activity('counseling_update', 'id=' . $id . ' status=' . $status);
         flash('Status konseling diperbarui.');
@@ -41,8 +42,8 @@ if ($editId > 0) {
     $editParams[':id'] = $editId;
     $ed = db()->prepare(
         "SELECT c.*, u.nama, u.kode, cl.nama AS kelas
-         FROM counseling c JOIN users u ON u.id = c.user_id
-         LEFT JOIN classes cl ON cl.id = u.class_id
+         FROM konseling c JOIN pengguna u ON u.id = c.id_pengguna
+         LEFT JOIN kelas cl ON cl.id = u.id_kelas
          WHERE c.id = :id AND $editScope"
     );
     $ed->execute($editParams);
@@ -131,7 +132,7 @@ if ($isModalPartial) {
 
 [$scopeSql, $scopeParams] = school_scope($user, 'c');
 
-$cntSt = db()->prepare("SELECT COUNT(*) FROM counseling c WHERE $scopeSql");
+$cntSt = db()->prepare("SELECT COUNT(*) FROM konseling c WHERE $scopeSql");
 $cntSt->execute($scopeParams);
 $totalRows  = (int) $cntSt->fetchColumn();
 $totalPages = max(1, (int) ceil($totalRows / $perPage));
@@ -141,8 +142,8 @@ $closeUrl   = 'konseling.php' . ($page > 1 ? '?page=' . $page : '');
 
 $stmt = db()->prepare(
     "SELECT c.*, u.nama, u.kode, cl.nama AS kelas
-     FROM counseling c JOIN users u ON u.id = c.user_id
-     LEFT JOIN classes cl ON cl.id = u.class_id
+     FROM konseling c JOIN pengguna u ON u.id = c.id_pengguna
+     LEFT JOIN kelas cl ON cl.id = u.id_kelas
      WHERE $scopeSql
      ORDER BY FIELD(c.status,'Menunggu Verifikasi','Disetujui & Terjadwal','Sedang Berlangsung','Selesai','Ditolak'), c.dibuat DESC
      LIMIT :lim OFFSET :off"
