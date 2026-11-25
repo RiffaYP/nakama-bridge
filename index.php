@@ -1,12 +1,8 @@
 <?php
-// Halaman login (3 peran: siswa/guru/admin). Login pakai email/ID + sandi.
+// Halaman login universal (Siswa, Guru BK, Admin). Routing otomatis berdasar peran.
 declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 set_root_depth();
-
-$roles = ['siswa' => 'Peserta Didik', 'guru' => 'Guru BK', 'admin' => 'Admin Pusat'];
-$role  = $_POST['role'] ?? $_GET['role'] ?? 'siswa';
-if (!isset($roles[$role])) $role = 'siswa';
 
 if (current_user()) {
     redirect(dashboard_for(current_user()['role']));
@@ -32,25 +28,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Lengkapi identitas dan kata sandi.';
         } else {
             $st = db()->prepare(
-                "SELECT * FROM pengguna WHERE (email = ? OR kode = ?) AND status = 'Aktif' LIMIT 1"
+                "SELECT * FROM pengguna WHERE (email = ? OR kode = ? OR (nip = ? AND nip <> '')) AND status = 'Aktif' LIMIT 1"
             );
-            $st->execute([$ident, strtoupper($ident)]);
+            $st->execute([$ident, strtoupper($ident), $ident]);
             $u = $st->fetch();
             $storedPass = $u['kata_sandi'] ?? $u['password'] ?? '';
             $userRole   = $u['peran'] ?? $u['role'] ?? '';
             if ($u && password_verify($pass, $storedPass)) {
-                // Tab pemilihan peran hanya untuk memvalidasi; role asli akun TIDAK ditimpa.
-                $tabRole = $userRole === 'super_admin' ? 'admin' : $userRole;
-                if ($tabRole !== $role) {
-                    $error = 'Akun ini terdaftar sebagai ' . e($roles[$tabRole] ?? $tabRole)
-                           . ', bukan ' . e($roles[$role] ?? $role) . '. Pilih tab yang sesuai.';
-                } else {
-                    $_SESSION['login_try'] = ['count' => 0, 'first' => $now];
-                    login_session($u);
-                    db()->prepare('UPDATE pengguna SET login_terakhir = NOW() WHERE id = ?')->execute([$u['id']]);
-                    log_activity('login', 'role=' . $userRole);
-                    redirect(dashboard_for($userRole));
-                }
+                $_SESSION['login_try'] = ['count' => 0, 'first' => $now];
+                login_session($u);
+                db()->prepare('UPDATE pengguna SET login_terakhir = NOW() WHERE id = ?')->execute([$u['id']]);
+                log_activity('login', 'role=' . $userRole);
+                redirect(dashboard_for($userRole));
             } else {
                 $_SESSION['login_try']['count']++;
                 $error = 'Identitas atau kata sandi salah, atau akun nonaktif.';
@@ -85,26 +74,16 @@ function dashboard_for(string $role): string
         <div class="brand-big">
             <span class="logo">NB</span>
             <h1>NAKAMA BRIDGE</h1>
-            <p style="color:var(--teks-soft);font-size:.85rem">Sistem Informasi Layanan Bimbingan &amp; Konseling Sekolah</p>
-        </div>
-
-        <div class="auth-tabs" role="tablist">
-            <?php foreach ($roles as $r => $lbl): ?>
-                <a href="index.php?role=<?= e($r) ?>" class="auth-tab<?= $r === $role ? ' active' : '' ?>" role="tab" aria-selected="<?= $r === $role ? 'true' : 'false' ?>"><?= e($lbl) ?></a>
-            <?php endforeach; ?>
+            <p style="color:var(--teks-soft);font-size:.85rem;margin-top:.35rem">Masuk ke akun Anda untuk melanjutkan</p>
         </div>
 
         <form method="post" autocomplete="on">
             <?= csrf_field() ?>
-            <input type="hidden" name="role" id="login_role" value="<?= e($role) ?>">
 
-            <label for="ident">Email / ID Akun</label>
+            <label for="ident">Email / ID Akun / NIP</label>
             <input id="ident" type="text" name="ident" required
                    class="<?= $error ? 'input-error' : '' ?>"
-                   data-ph-siswa="contoh: siswa@nakama.id atau S-001"
-                   data-ph-guru="contoh: guru.bk@sekolah.sch.id"
-                   data-ph-admin="contoh: admin@nakama.id"
-                   placeholder="<?= e(['siswa' => 'contoh: siswa@nakama.id atau S-001', 'guru' => 'contoh: guru.bk@sekolah.sch.id', 'admin' => 'contoh: admin@nakama.id'][$role]) ?>"
+                   placeholder="Email, ID (mis. S-001), atau NIP"
                    value="<?= e($_POST['ident'] ?? '') ?>">
 
             <label for="password">Kata Sandi</label>
@@ -121,11 +100,11 @@ function dashboard_for(string $role): string
                 </div>
             <?php endif; ?>
 
-            <button class="btn btn-block" type="submit" style="margin-top:1.1rem">Masuk</button>
+            <button class="btn btn-block" type="submit" style="margin-top:1.2rem">Masuk</button>
         </form>
 
-        <p style="margin-top:1rem;text-align:center;font-size:.85rem">
-            Belum punya akun? <a href="register.php">Daftar sebagai Peserta Didik</a>
+        <p style="margin-top:1.1rem;text-align:center;font-size:.85rem">
+            Belum punya akun? <a href="register.php">Daftar</a>
         </p>
     </div>
 </div>
