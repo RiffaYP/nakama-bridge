@@ -1,5 +1,5 @@
 <?php
-// Registrasi peserta didik: wajib kode sekolah + kode kelas valid.
+// Registrasi peserta didik: pilih sekolah & kelas langsung via dropdown dari database.
 declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 set_root_depth();
@@ -12,14 +12,21 @@ $error = '';
 $errorField = '';
 $ok    = '';
 
+// Master data sekolah & kelas untuk dropdown dinamis
+$schools = db()->query('SELECT id, nama, kode FROM sekolah ORDER BY nama')->fetchAll();
+$classes = db()->query('SELECT id, id_sekolah, kode, nama, tingkat FROM kelas ORDER BY tingkat, nama')->fetchAll();
+
+$selectedSchool = isset($_POST['sekolah_id']) ? (int) $_POST['sekolah_id'] : (count($schools) === 1 ? (int) $schools[0]['id'] : 0);
+$selectedClass  = isset($_POST['kelas_id']) ? (int) $_POST['kelas_id'] : 0;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $nama   = trim($_POST['nama'] ?? '');
-    $email  = trim($_POST['email'] ?? '');
-    $pass   = $_POST['password'] ?? '';
-    $pass2  = $_POST['password2'] ?? '';
-    $kSek   = strtoupper(trim($_POST['kode_sekolah'] ?? ''));
-    $kKls   = strtoupper(trim($_POST['kode_kelas'] ?? ''));
+    $nama     = trim($_POST['nama'] ?? '');
+    $email    = trim($_POST['email'] ?? '');
+    $pass     = $_POST['password'] ?? '';
+    $pass2    = $_POST['password2'] ?? '';
+    $schoolId = (int) ($_POST['sekolah_id'] ?? 0);
+    $classId  = (int) ($_POST['kelas_id'] ?? 0);
 
     if ($nama === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Nama dan alamat email wajib valid.';
@@ -30,34 +37,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($pass !== $pass2) {
         $error = 'Konfirmasi kata sandi tidak cocok.';
         $errorField = 'password2';
+    } elseif ($schoolId <= 0) {
+        $error = 'Pilih sekolah tempat Anda belajar.';
+        $errorField = 'sekolah_id';
+    } elseif ($classId <= 0) {
+        $error = 'Pilih kelas Anda.';
+        $errorField = 'kelas_id';
     } else {
-        // Validasi kode sekolah terlebih dahulu, lalu kode kelas pada sekolah tersebut
-        $stS = db()->prepare('SELECT id, nama FROM sekolah WHERE UPPER(kode) = ? LIMIT 1');
-        $stS->execute([$kSek]);
-        $school = $stS->fetch();
-        if (!$school) {
-            $error = 'Kode sekolah "' . $kSek . '" tidak ditemukan. Pastikan kode sesuai dari pihak sekolah atau Admin.';
-            $errorField = 'kode_sekolah';
+        // Validasi kelas terdaftar pada sekolah terpilih
+        $stC = db()->prepare('SELECT id FROM kelas WHERE id = ? AND id_sekolah = ? LIMIT 1');
+        $stC->execute([$classId, $schoolId]);
+        if (!$stC->fetchColumn()) {
+            $error = 'Kelas yang dipilih tidak sesuai dengan sekolah yang dipilih.';
+            $errorField = 'kelas_id';
         } else {
-            $stC = db()->prepare('SELECT id FROM kelas WHERE id_sekolah = ? AND UPPER(kode) = ? LIMIT 1');
-            $stC->execute([$school['id'], $kKls]);
-            $classId = $stC->fetchColumn();
-            if (!$classId) {
-                $error = 'Kode kelas "' . $kKls . '" belum terdaftar di ' . $school['nama'] . '. Hubungi Admin Sekolah untuk memastikan atau menambahkan kode kelas.';
-                $errorField = 'kode_kelas';
-            } else {
-                try {
-                    $kode = next_kode('siswa');
-                    $ins = db()->prepare(
-                        "INSERT INTO pengguna (kode, nama, email, kata_sandi, peran, id_sekolah, id_kelas, status)
-                         VALUES (?, ?, ?, ?, 'siswa', ?, ?, 'Aktif')"
-                    );
-                    $ins->execute([$kode, $nama, $email, password_hash($pass, PASSWORD_DEFAULT), $school['id'], $classId]);
-                    $ok = 'Registrasi berhasil dengan ID <strong>' . e($kode) . '</strong>. Silakan masuk.';
-                } catch (PDOException $e) {
-                    $error = 'Email sudah terdaftar. Gunakan email lain.';
-                    $errorField = 'email';
-                }
+            try {
+                $kode = next_kode('siswa');
+                $ins = db()->prepare(
+                    "INSERT INTO pengguna (kode, nama, email, kata_sandi, peran, id_sekolah, id_kelas, status)
+                     VALUES (?, ?, ?, ?, 'siswa', ?, ?, 'Aktif')"
+                );
+                $ins->execute([$kode, $nama, $email, password_hash($pass, PASSWORD_DEFAULT), $schoolId, $classId]);
+                $ok = 'Registrasi berhasil dengan ID <strong>' . e($kode) . '</strong>. Silakan <a href="index.php" style="font-weight:700;text-decoration:underline">Masuk</a>.';
+            } catch (PDOException $e) {
+                $error = 'Email sudah terdaftar. Gunakan email lain.';
+                $errorField = 'email';
             }
         }
     }
@@ -108,12 +112,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div class="grid grid-2">
                 <div>
-                    <label for="kode_sekolah">Kode Sekolah</label>
-                    <input id="kode_sekolah" name="kode_sekolah" required class="<?= $errorField === 'kode_sekolah' ? 'input-error' : '' ?>" placeholder="mis. NKB-001" value="<?= e($_POST['kode_sekolah'] ?? '') ?>">
+                    <label for="sekolah_id">Sekolah</label>
+                    <select id="sekolah_id" name="sekolah_id" required class="<?= $errorField === 'sekolah_id' ? 'input-error' : '' ?>">
+                        <option value="">Pilih Sekolah</option>
+                        <?php foreach ($schools as $s): ?>
+                            <option value="<?= (int) $s['id'] ?>" <?= $selectedSchool === (int) $s['id'] ? 'selected' : '' ?>>
+                                <?= e($s['nama']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div>
-                    <label for="kode_kelas">Kode Kelas</label>
-                    <input id="kode_kelas" name="kode_kelas" required class="<?= $errorField === 'kode_kelas' ? 'input-error' : '' ?>" placeholder="mis. K11A" value="<?= e($_POST['kode_kelas'] ?? '') ?>">
+                    <label for="kelas_id">Kelas</label>
+                    <select id="kelas_id" name="kelas_id" required class="<?= $errorField === 'kelas_id' ? 'input-error' : '' ?>">
+                        <option value="">Pilih Kelas</option>
+                        <?php foreach ($classes as $c): ?>
+                            <option value="<?= (int) $c['id'] ?>" data-sekolah="<?= (int) $c['id_sekolah'] ?>" <?= $selectedClass === (int) $c['id'] ? 'selected' : '' ?>>
+                                <?= e($c['nama']) ?><?= $c['tingkat'] ? ' (' . e($c['tingkat']) . ')' : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
             </div>
 
@@ -124,15 +142,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             <?php endif; ?>
 
-            <button class="btn btn-block" type="submit" style="margin-top:1.1rem">Daftar</button>
+            <button class="btn btn-block" type="submit" style="margin-top:1.2rem">Daftar</button>
         </form>
         <?php endif; ?>
 
-        <p style="margin-top:1rem;text-align:center;font-size:.85rem">
+        <p style="margin-top:1.1rem;text-align:center;font-size:.85rem">
             Sudah punya akun? <a href="index.php">Masuk</a>
         </p>
     </div>
 </div>
+<script>
+(function() {
+    var schoolSelect = document.getElementById('sekolah_id');
+    var classSelect  = document.getElementById('kelas_id');
+    if (!schoolSelect || !classSelect) return;
+
+    var allOptions = Array.from(classSelect.querySelectorAll('option[data-sekolah]'));
+
+    function updateClasses() {
+        var sid = schoolSelect.value;
+        var currentVal = classSelect.value;
+        var hasSelected = false;
+
+        allOptions.forEach(function(opt) {
+            if (!sid || opt.getAttribute('data-sekolah') === sid) {
+                opt.hidden = false;
+                opt.disabled = false;
+                if (opt.value === currentVal) hasSelected = true;
+            } else {
+                opt.hidden = true;
+                opt.disabled = true;
+            }
+        });
+
+        if (!hasSelected && classSelect.value !== '') {
+            classSelect.value = '';
+        }
+    }
+
+    schoolSelect.addEventListener('change', updateClasses);
+    updateClasses();
+})();
+</script>
 <script src="<?= e(asset_url('assets/js/app.js')) ?>"></script>
 </body>
 </html>

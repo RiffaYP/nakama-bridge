@@ -20,7 +20,7 @@ Tampilan/logika mengikuti prototype; backend dibuat nyata (auth, otorisasi, CRUD
 | `guru`       | Guru BK Pembimbing   | Data siswa sekolah sendiri       |
 | `siswa`      | Peserta Didik        | Data miliknya sendiri            |
 
-Registrasi publik = **siswa** (wajib kode sekolah + kode kelas valid).
+Registrasi publik = **siswa** (pilih sekolah & kelas via dropdown dinamis).
 Admin/guru dibuat oleh Admin Sekolah / Super Admin.
 
 ## Pemisahan data (multi-tenant)

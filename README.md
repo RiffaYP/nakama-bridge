@@ -85,7 +85,7 @@ Kode sekolah demo: `NKB-001`. Kode kelas demo: `K10A`, `K10B`, `K11A`, `K11B`, `
 **Penting:** Ubah seluruh kata sandi bawaan sebelum web digunakan secara publik.
 
 ## Alur registrasi siswa
-Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`NKB-001`) dan **Kode Kelas** (mis. `K11A`) yang sah (pencocokan tidak peka huruf besar/kecil, dengan pesan galat terpisah bila kode sekolah atau kode kelas belum terdaftar; kode kelas dikelola oleh Admin Sekolah / Super Admin). Nomor identitas unik (misal `S-002`) digenerate otomatis oleh sistem.
+Siswa mendaftar mandiri di `register.php` dengan memilih **Sekolah** dan **Kelas** langsung dari dropdown dinamis (pilihan kelas terhubung langsung ke database dan dikelola oleh Admin Sekolah / Super Admin). Nomor identitas unik (misal `S-002`) digenerate otomatis oleh sistem.
 
 ## Fitur Berdasarkan Peran
 
