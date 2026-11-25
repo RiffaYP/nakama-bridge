@@ -33,7 +33,7 @@ nakama-bridge/
 ├── siswa/                       # 9 modul Peserta Didik
 ├── guru/                        # 8 modul Guru BK
 ├── admin/                       # 8 modul Admin Sekolah & Super Admin
-├── index.php                    # Halaman masuk (validasi tab peran)
+├── index.php                    # Halaman masuk universal (routing otomatis berdasar peran)
 ├── register.php                 # Pendaftaran (validasi kode sekolah & kelas)
 ├── logout.php                   # Penghancur sesi (POST + CSRF) & pencatat log
 ├── google_callback.php          # Endpoint callback OAuth 2.0 untuk Google Sheets
@@ -128,7 +128,7 @@ Siswa mendaftar mandiri di `register.php` dengan memasukkan **Kode Sekolah** (`N
 ## Keamanan Sistem
 - Kata sandi dienkripsi menggunakan algoritma bcrypt native PHP (`password_hash`).
 - Setiap formulir POST dilindungi dengan verifikasi token CSRF (`_csrf`), termasuk logout.
-- Sistem memeriksa kesesuaian tab peran saat login (mencegah lintas peran); role asli akun tidak ditimpa.
+- Autentikasi universal aman (Email / ID / NIP) dengan perutean dasbor otomatis sesuai peran akun.
 - Rate-limit login: maksimal 5 percobaan gagal per 5 menit per sesi.
 - Sesi: cookie `HttpOnly`, `SameSite=Lax`, `secure` otomatis saat HTTPS, `session.use_strict_mode`.
 - Pemisahan data sekolah terisolasi (*multi-tenant scoping* otomatis); akses `?id=` diverifikasi kepemilikannya.

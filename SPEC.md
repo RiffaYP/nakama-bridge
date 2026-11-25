@@ -78,7 +78,7 @@ Admin/guru dibuat oleh Admin Sekolah / Super Admin.
 ## Keamanan & UI
 
 - Sandi: `password_hash()` (bcrypt), verifikasi `password_verify()`.
-- Autentikasi multi-peran dengan validasi tab di server (mencegah login silang role). **Role asli akun tidak ditimpa** oleh pilihan tab (Super Admin tetap `super_admin`).
+- Autentikasi universal aman (Email / ID / NIP) dengan perutean dasbor otomatis sesuai peran akun (`siswa`, `guru`, `admin`, `super_admin`).
 - **Rate-limit login:** maksimal 5 percobaan gagal per 5 menit (berbasis sesi).
 - Fitur tampil/sembunyikan sandi dengan ikon mata SVG (`tabindex="-1"`, `aria-pressed`) agar navigasi keyboard `Tab` tidak tersangkut.
 - Validasi formulir inline berbahasa Indonesia (mengganti tooltip browser bawaan dengan pesan error inline per bidang + highlight input error; posisi galat autentikasi di bawah bidang input).
@@ -162,7 +162,7 @@ nakama-bridge/
 │   ├── sheets.php               # Ekspor rekapitulasi ke Google Sheets OAuth & CSV
 │   ├── multiplatform.php        # Panduan perangkat multiplatform
 │   └── schools.php              # Manajemen sekolah (khusus Super Admin)
-├── index.php                    # Halaman masuk sistem (tab role Peserta Didik / Guru BK / Admin)
+├── index.php                    # Halaman masuk sistem (form login universal: Siswa, Guru BK, Admin)
 ├── register.php                 # Pendaftaran siswa (validasi kode sekolah & kelas)
 ├── logout.php                   # Penghancur sesi (POST + CSRF) & pencatat log keluar
 ├── google_callback.php          # Endpoint callback OAuth 2.0 Google Sheets (validasi state anti-CSRF)
