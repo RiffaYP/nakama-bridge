@@ -14,7 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
     // Batas sekolah: admin terbatas pada sekolahnya.
-    $targetSchool = $isSuper && isset($_POST['school_id']) ? (int) $_POST['school_id'] : $sid;
+    $rawSchool = $isSuper && isset($_POST['school_id']) && $_POST['school_id'] !== '' ? (int) $_POST['school_id'] : $sid;
+    $targetSchool = ($rawSchool && $rawSchool > 0) ? $rawSchool : null;
 
     if ($action === 'create') {
         $nama = trim($_POST['nama'] ?? '');
