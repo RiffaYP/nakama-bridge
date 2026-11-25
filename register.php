@@ -16,7 +16,7 @@ $ok    = '';
 $schools = db()->query('SELECT id, nama, kode FROM sekolah ORDER BY nama')->fetchAll();
 $classes = db()->query('SELECT id, id_sekolah, kode, nama, tingkat FROM kelas ORDER BY tingkat, nama')->fetchAll();
 
-$selectedSchool = isset($_POST['sekolah_id']) ? (int) $_POST['sekolah_id'] : (count($schools) === 1 ? (int) $schools[0]['id'] : 0);
+$selectedSchool = isset($_POST['sekolah_id']) ? (int) $_POST['sekolah_id'] : 0;
 $selectedClass  = isset($_POST['kelas_id']) ? (int) $_POST['kelas_id'] : 0;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -165,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         var hasSelected = false;
 
         allOptions.forEach(function(opt) {
-            if (!sid || opt.getAttribute('data-sekolah') === sid) {
+            if (sid && opt.getAttribute('data-sekolah') === sid) {
                 opt.hidden = false;
                 opt.disabled = false;
                 if (opt.value === currentVal) hasSelected = true;
@@ -174,6 +174,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 opt.disabled = true;
             }
         });
+
+        classSelect.disabled = !sid;
 
         if (!hasSelected && classSelect.value !== '') {
             classSelect.value = '';
